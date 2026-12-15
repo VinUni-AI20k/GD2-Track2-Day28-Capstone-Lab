@@ -190,6 +190,126 @@ services:
         condition: service_completed_successfully
     networks: [core-net]
 
+  pipeline:
+    build:
+      context: ..
+      dockerfile: services/pipeline/Dockerfile
+    profiles: [data, all]
+    restart: unless-stopped
+    mem_limit: ${PIPELINE_MEM_LIMIT:-2g}
+    environment:
+      LAKE_URI: ${LAKE_URI:-s3://lake}
+      AWS_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-day28_minio}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:?set INGEST_DB_PASSWORD}
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN:?set PIPELINE_TOKEN}
+      PGHOST: postgres
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      CONNECT_URL: http://connect:8083
+      CONTRACT_PATH: /contracts/crm_erp.yaml
+    ports:
+      - "127.0.0.1:28116:28116"
+    volumes:
+      - ../contracts:/contracts:ro
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:28116/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      register-cdc:
+        condition: service_completed_successfully
+    networks: [core-net]
+
+  airflow:
+    image: apache/airflow:2.11.1-python3.11
+    profiles: [data, all]
+    restart: unless-stopped
+    mem_limit: ${AIRFLOW_MEM_LIMIT:-1800m}
+    entrypoint: [/usr/bin/dumb-init, --, python, /opt/day28/airflow-entrypoint.py]
+    command: [webserver]
+    environment: &airflow-environment
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?set AIRFLOW_DB_PASSWORD}
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "2"
+      AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: "1"
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+      AIRFLOW__SCHEDULER__SCHEDULER_HEARTBEAT_SEC: "5"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?set AIRFLOW_SECRET_KEY}
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+      AIRFLOW__METRICS__STATSD_ON: "false"
+      AIRFLOW__USAGE_DATA_COLLECTION__ENABLED: "false"
+      AIRFLOW__CORE__TEST_CONNECTION: Disabled
+      PIPELINE_URL: http://pipeline:28116
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN:?set PIPELINE_TOKEN}
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: admin
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?set AIRFLOW_ADMIN_PASSWORD}
+      _AIRFLOW_WWW_USER_ROLE: Admin
+      _AIRFLOW_WWW_USER_EMAIL: admin@localhost
+      _AIRFLOW_WWW_USER_FIRSTNAME: Day28
+      _AIRFLOW_WWW_USER_LASTNAME: Admin
+    ports:
+      - "127.0.0.1:28102:8080"
+    volumes:
+      - ../dags:/opt/airflow/dags:ro
+      - ../services/pipeline/airflow-entrypoint.py:/opt/day28/airflow-entrypoint.py:ro
+    healthcheck:
+      # /health returns 200 even when a component is unhealthy; inspect DB status.
+      test: [CMD, python, -c, "import json,urllib.request; assert json.load(urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3))['metadatabase']['status']=='healthy'"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pipeline:
+        condition: service_healthy
+    networks: [core-net]
+
+  airflow-scheduler:
+    image: apache/airflow:2.11.1-python3.11
+    profiles: [data, all]
+    restart: unless-stopped
+    mem_limit: ${AIRFLOW_SCHEDULER_MEM_LIMIT:-1800m}
+    entrypoint: [/usr/bin/dumb-init, --, python, /opt/day28/airflow-entrypoint.py]
+    command: [scheduler]
+    environment:
+      <<: *airflow-environment
+      # Official entrypoint flags are enabled by a NON-EMPTY string, even "false".
+      _AIRFLOW_DB_MIGRATE: ""
+      _AIRFLOW_WWW_USER_CREATE: ""
+    volumes:
+      - ../dags:/opt/airflow/dags:ro
+      - ../services/pipeline/airflow-entrypoint.py:/opt/day28/airflow-entrypoint.py:ro
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8974/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    depends_on:
+      airflow:
+        condition: service_healthy
+    networks: [core-net]
+
 networks:
   core-net: {}
 
