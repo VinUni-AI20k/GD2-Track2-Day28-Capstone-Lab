@@ -2,7 +2,7 @@
 
 Nhóm 3–6 người dựng lại **toàn bộ** một nền tảng "trợ lý dữ liệu nội bộ" chạy bằng Docker Compose trên laptop, rồi nộp **link repo công khai** lên LMS.
 
-> Repo gốc cung cấp đặc tả, pseudo code, hướng dẫn, bộ test chấp nhận (mô tả) và rubric. Hiện đã bổ sung cấu hình phần quan sát trong `observability/`; các thành phần còn lại của nền tảng vẫn cần nhóm tự triển khai.
+> Repo gốc cung cấp đặc tả, pseudo code, hướng dẫn, bộ test chấp nhận (mô tả) và rubric. Hiện đã bổ sung Agent, AI Gateway, model-serving và phần quan sát; toàn bộ nền tảng vẫn đang được nhóm tích hợp theo đặc tả.
 
 ## Bài toán
 
@@ -36,5 +36,9 @@ Prometheus + Grafana (SLO) ; Langfuse (+ClickHouse, Redis) trace
 Phần **6 · Quan sát** đã có cấu hình riêng: xem [observability/README.md](observability/README.md)
 để chạy Prometheus/Grafana trước, ghép 6 container quan sát và kiểm thử SLO.
 Các phần ứng dụng/dữ liệu còn lại vẫn cần được nhóm triển khai theo đặc tả.
+
+Phần **2 · AI Gateway** đã có mã nguồn trong `infra/litellm/`, cấu hình `compose.yaml`
+và các lệnh `make gateway-*`: xem [docs/AI-GATEWAY.md](docs/AI-GATEWAY.md).
+`make up` hiện chỉ khởi động Gateway; chưa phải lệnh dựng toàn bộ nền tảng.
 
 Một người tạo repo công khai của nhóm từ repo này (Use this template / fork), mời các bạn còn lại. Mỗi vai một nhánh, hợp nhất bằng Pull Request có review chéo (lịch sử commit là bằng chứng đóng góp). Điền [TEAM.md](TEAM.md). Không commit bí mật (`.env`, khóa mô hình): repo công khai, lộ khóa là bị trừ điểm nặng và khóa bị thu hồi.
