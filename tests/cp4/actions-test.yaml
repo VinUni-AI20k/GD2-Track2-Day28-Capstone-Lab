@@ -1,0 +1,12 @@
+# Use only with the temporary Compose project created by verify-actions.ps1.
+services:
+  postgres:
+    volumes: !override
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+  mcp-actions:
+    image: vin-day28-mcp-actions:latest
+    ports: !reset []
+    environment:
+      CP4_TEST_PROJECT: ${COMPOSE_PROJECT_NAME}

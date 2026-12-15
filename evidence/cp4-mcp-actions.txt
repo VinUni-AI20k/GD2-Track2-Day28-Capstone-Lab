@@ -1,0 +1,7 @@
+﻿INSERT 0 1
+2026-12-15T12:46:21.130176+00:00 CP4 MCP Actions / isolated PostgreSQL
+PASS tools/list, missing JWT, viewer and research denied; 0 rows
+PASS 10 invalid inputs including missing account; 0 rows
+PASS 4 concurrent calls: 1 created, 3 replayed, 1 submitted row R-76256957898197430268365594172
+PASS sequential replay and key conflicts
+PASS admin boundaries, CRM credit unchanged

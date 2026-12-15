@@ -38,6 +38,27 @@ x-airflow: &airflow
   restart: unless-stopped
 
 services:
+  mcp-actions:
+    profiles: ["agents"]
+    build:
+      context: .
+      dockerfile: services/mcp-actions/Dockerfile
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    networks: [core-net, agents-net]
+    ports:
+      - "127.0.0.1:28114:8000"
+    mem_limit: 384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   mcp-knowledge:
     profiles: ["agents"]
     build:
