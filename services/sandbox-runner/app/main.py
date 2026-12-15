@@ -1,0 +1,116 @@
+import hmac
+import os
+
+import docker
+from docker.errors import APIError
+from fastapi import FastAPI, Header, HTTPException, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
+from pydantic import BaseModel, Field
+
+SANDBOX_IMAGE = os.environ.get("SANDBOX_IMAGE", "python:3.12-slim")
+SANDBOX_TIMEOUT = int(os.environ.get("SANDBOX_TIMEOUT", "10"))
+SANDBOX_RUNTIME = os.environ.get("SANDBOX_RUNTIME", "").strip() or None
+
+SANDBOX_RUNS_TOTAL = Counter(
+    "day28_sandbox_runs_total",
+    "Total sandbox execution runs",
+    ["outcome"],
+)
+
+app = FastAPI(title="sandbox-runner")
+
+
+class RunRequest(BaseModel):
+    code: str = Field(..., min_length=1, max_length=20000)
+
+
+def _verify_sandbox_token(authorization: str | None) -> None:
+    expected = os.environ.get("SANDBOX_TOKEN", "")
+    if not expected:
+        raise HTTPException(status_code=500, detail="SANDBOX_TOKEN is not configured")
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Missing Bearer token")
+    provided = authorization.split(" ", 1)[1].strip()
+    if not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=401, detail="Invalid sandbox token")
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "service": "sandbox-runner"}
+
+
+@app.get("/metrics")
+def metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+@app.post("/run")
+def run_code(
+    req: RunRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    _verify_sandbox_token(authorization)
+
+    client = docker.from_env()
+    container = None
+    timed_out = False
+    exit_code = -1
+    oom_killed = False
+    stdout = ""
+    stderr = ""
+
+    create_kwargs: dict = {
+        "image": SANDBOX_IMAGE,
+        "command": ["python", "-I", "-c", req.code],
+        "network_mode": "none",
+        "read_only": True,
+        "cap_drop": ["ALL"],
+        "security_opt": ["no-new-privileges:true"],
+        "pids_limit": 64,
+        "mem_limit": "128m",
+        "memswap_limit": "128m",
+        "nano_cpus": 500_000_000,
+        "user": "65534:65534",
+        "tmpfs": {"/tmp": "rw,noexec,nosuid,size=16m"},
+        "detach": True,
+    }
+    if SANDBOX_RUNTIME:
+        create_kwargs["runtime"] = SANDBOX_RUNTIME
+
+    try:
+        container = client.containers.create(**create_kwargs)
+        container.start()
+        try:
+            result = container.wait(timeout=SANDBOX_TIMEOUT)
+            exit_code = int(result.get("StatusCode", -1))
+        except Exception:
+            timed_out = True
+            exit_code = 137
+            try:
+                container.kill()
+            except APIError:
+                pass
+
+        stdout = container.logs(stdout=True, stderr=False).decode("utf-8", errors="replace")[:4000]
+        stderr = container.logs(stdout=False, stderr=True).decode("utf-8", errors="replace")[:2000]
+        container.reload()
+        oom_killed = bool(container.attrs.get("State", {}).get("OOMKilled", False))
+    finally:
+        if container is not None:
+            try:
+                container.remove(force=True)
+            except APIError:
+                pass
+
+    outcome = "timeout" if timed_out else ("ok" if exit_code == 0 else "error")
+    SANDBOX_RUNS_TOTAL.labels(outcome=outcome).inc()
+
+    return {
+        "exit_code": exit_code,
+        "timed_out": timed_out,
+        "oom_killed": oom_killed,
+        "stdout": stdout,
+        "stderr": stderr,
+        "outcome": outcome,
+    }
