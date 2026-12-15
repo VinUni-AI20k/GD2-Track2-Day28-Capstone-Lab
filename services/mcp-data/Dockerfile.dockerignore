@@ -1,0 +1,9 @@
+**
+!shared/
+!shared/*.py
+!services/
+!services/mcp-data/
+!services/mcp-data/requirements.txt
+!services/mcp-data/mcp_data/
+!services/mcp-data/mcp_data/*.py
+**/__pycache__

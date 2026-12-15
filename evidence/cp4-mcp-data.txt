@@ -1,0 +1,10 @@
+2026-12-15T10:35:34.588279+00:00 CP4 MCP Data / live
+PASS tools/list ['describe_dataset', 'get_lineage', 'query_gold', 'read_crm', 'read_erp']
+PASS read_crm C-1002 credit_vnd 1102000000
+PASS read_erp orders rows checked 12
+PASS read_erp credit_requests rows checked 1
+PASS viewer denied read_erp (MCP error 403)
+PASS describe_dataset 10 tables
+PASS query_gold account_facts gold_version 0 confirmed_total_vnd 2898000000
+PASS query_gold region_summary 8 regions
+PASS get_lineage 3 events, gold_version 0
