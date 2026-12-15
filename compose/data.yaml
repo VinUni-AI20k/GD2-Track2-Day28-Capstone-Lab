@@ -208,10 +208,15 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       CONNECT_URL: http://connect:8083
       CONTRACT_PATH: /contracts/crm_erp.yaml
+      QDRANT_URL: http://qdrant:6333
+      LITELLM_URL: http://litellm:4000
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?set QDRANT_API_KEY}
+      PIPELINE_LITELLM_KEY: ${PIPELINE_LITELLM_KEY:?set PIPELINE_LITELLM_KEY}
     ports:
       - "127.0.0.1:28116:28116"
     volumes:
       - ../contracts:/contracts:ro
+      - ${DOCS_CORPUS_DIR:-../docs-corpus}:/docs-corpus:ro
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:28116/health', timeout=3)"]
       interval: 10s
@@ -236,10 +241,11 @@ services:
     profiles: [data, all]
     restart: unless-stopped
     mem_limit: ${AIRFLOW_MEM_LIMIT:-1800m}
-    entrypoint: [/usr/bin/dumb-init, --, python, /opt/day28/airflow-entrypoint.py]
     command: [webserver]
     environment: &airflow-environment
-      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?set AIRFLOW_DB_PASSWORD}
+      # Set here, not in a wrapper, so `docker compose exec ... airflow` uses the same
+      # database. init-env generates hex passwords: no URL escaping needed.
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?set AIRFLOW_DB_PASSWORD}@postgres:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
@@ -269,7 +275,6 @@ services:
       - "127.0.0.1:28102:8080"
     volumes:
       - ../dags:/opt/airflow/dags:ro
-      - ../services/pipeline/airflow-entrypoint.py:/opt/day28/airflow-entrypoint.py:ro
     healthcheck:
       # /health returns 200 even when a component is unhealthy; inspect DB status.
       test: [CMD, python, -c, "import json,urllib.request; assert json.load(urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3))['metadatabase']['status']=='healthy'"]
@@ -289,7 +294,6 @@ services:
     profiles: [data, all]
     restart: unless-stopped
     mem_limit: ${AIRFLOW_SCHEDULER_MEM_LIMIT:-1800m}
-    entrypoint: [/usr/bin/dumb-init, --, python, /opt/day28/airflow-entrypoint.py]
     command: [scheduler]
     environment:
       <<: *airflow-environment
@@ -298,7 +302,6 @@ services:
       _AIRFLOW_WWW_USER_CREATE: ""
     volumes:
       - ../dags:/opt/airflow/dags:ro
-      - ../services/pipeline/airflow-entrypoint.py:/opt/day28/airflow-entrypoint.py:ro
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8974/health', timeout=3)"]
       interval: 15s
