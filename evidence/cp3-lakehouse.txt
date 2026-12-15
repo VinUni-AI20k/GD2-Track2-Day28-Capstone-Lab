@@ -1,0 +1,80 @@
+# cp3-lakehouse.txt — 2026-12-15T09:47:31Z — host Linux 6.6.87.2-microsoft-standard-WSL2 — git f76d319
+
+## Trạng thái ban đầu
+  đạt sau 0s: Gold đã công bố
+{"gold_version":5,"bronze_version":6,"published_at":"2026-12-15T09:45:23.015739+00:00","cdc_delay_seconds":59.366,"accounts":200}
+{"bronze/cdc":{"version":6,"rows":2508},"bronze/documents":{"version":0,"rows":43},"silver/accounts":{"version":6,"rows":200},"silver/orders":{"version":6,"rows":2000},"silver/credit_requests":{"version":6,"rows":300},"silver/documents":{"version":0,"rows":43},"gold/account_facts":{"version":5,"rows":200},"gold/region_summary":{"version":5,"rows":8},"quarantine/cdc":null,"quarantine/contract":{"version":0,"rows":1}}
+[{"dag_id":"vin_cdc_pipeline","is_paused":false,"schedule_interval":"* * * * *"},{"dag_id":"vin_docs_pipeline","is_paused":false,"schedule_interval":"*/10 * * * *"}]
+
+## 1. Sửa nguồn -> gold_version tăng và GET /facts/<id> đổi
+C-1001: credit_vnd 165000000 -> 164000000, gold_version trước = 5, facts trước = 165000000
+  đạt sau 38s: gold_version > 5 và facts.credit_vnd = 164000000
+[PASS] Gold công bố lại sau 38s (gold_version 5 -> 6)
+{"gold_version":6,"account_id":"C-1001","credit_vnd":164000000,"confirmed_orders":9,"confirmed_total_vnd":548000000,"open_requests":0}
+C-1001|164000000|6
+
+## 2. credit_vnd vượt trần phân khúc -> contract_check đỏ, Gold giữ nguyên, có quarantine
+C-1001 (sme, trần 400 triệu): credit_vnd 164000000 -> 450000000; gold_version trước = 6; quarantine/contract rows = 1
+  đạt sau 58s: có DAG run mới thất bại
+  bronze_to_silver: success
+  cdc_to_bronze: success
+  contract_check: failed
+  publish: upstream_failed
+  silver_to_gold: upstream_failed
+[PASS] contract_check = failed
+[PASS] silver_to_gold = upstream_failed
+[PASS] contract_check không retry (try_number = 1)
+{"status":"failed","silver_versions":{"accounts":8,"orders":8,"credit_requests":8},"failed":[{"check":"accounts_credit_segment_cap","violations":1,"sample":[{"id":"C-1001","segment":"sme","credit_vnd":450000000}]}]}
+[PASS] Gold không đổi (gold_version = 6)
+[PASS] facts C-1001 vẫn là giá trị cũ 164000000
+quarantine/contract rows: 1 -> 2
+[PASS] có bản ghi quarantine mới
+sửa lại C-1001 về 164000000
+  đạt sau 60s: Gold công bố lại với C-1001 = 164000000
+[PASS] sửa nguồn -> xanh, Gold công bố gold_version 7
+{"dag_run_id":"scheduled__2026-12-15T09:49:00+00:00","state":"success"}
+
+## 3. Xóa 1 khách -> biến mất khỏi Gold
+thêm C-1201 tạm để thử xóa
+  đạt sau 55s: C-1201 xuất hiện trong Gold
+GET /facts/C-1201 -> 200 tại gold_version 8
+  đạt sau 61s: C-1201 biến mất khỏi Gold
+[PASS] C-1201 bị xóa khỏi Gold (gold_version 9)
+[PASS] C-1201 không còn trong serving.account_features
+{"bronze":{"version":11,"rows":2513},"silver_accounts":{"version":11,"rows":200}}
+
+## 4. Chạy lại bronze 2 lần -> số dòng không đổi
+lần 1: {"step":"bronze","changed":false,"quarantined":0,"tombstones":1,"catching_up":false}
+lần 2: {"step":"bronze","changed":false,"quarantined":0,"tombstones":1,"catching_up":false}
+bronze/cdc rows: 2513 -> 2513 -> 2513
+[PASS] bronze không trùng dòng khi chạy lại
+
+## 5. Tìm kiếm ngữ nghĩa trên Qdrant docs (lọc vai trò trong truy vấn)
+{"status":"green","points_count":43,"vectors":{"size":384,"distance":"Cosine"},"payload_schema":["category","doc_id","min_role"]}
+viewer: Ai được phê duyệt hạn mức tín dụng?
+{"doc_id":"DOC-CREDIT-01","title":"Điều kiện nâng hạn mức tín dụng","min_role":"viewer","score":0.6185}
+{"doc_id":"DOC-CREDIT-02","title":"Trần hạn mức tín dụng theo phân khúc khách hàng","min_role":"viewer","score":0.585}
+{"doc_id":"DOC-CREDIT-03","title":"Quy trình phê duyệt yêu cầu nâng hạn mức tín dụng","min_role":"viewer","score":0.5825}
+[PASS] top-1 là tài liệu tín dụng
+viewer: Ma trận thẩm quyền phê duyệt theo giá trị yêu cầu
+[{"doc_id":"DOC-CREDIT-03","min_role":"viewer","score":0.4963},{"doc_id":"DOC-ORDER-03","min_role":"viewer","score":0.4198},{"doc_id":"DOC-CREDIT-05","min_role":"viewer","score":0.4143},{"doc_id":"DOC-ORDER-01","min_role":"viewer","score":0.4105},{"doc_id":"DOC-VENDOR-07","min_role":"viewer","score":0.4041},{"doc_id":"DOC-ORDER-02","min_role":"viewer","score":0.395},{"doc_id":"DOC-CREDIT-08","min_role":"viewer","score":0.3943},{"doc_id":"DOC-AGENT-01","min_role":"viewer","score":0.3892},{"doc_id":"DOC-AGENT-04","min_role":"viewer","score":0.3866},{"doc_id":"DOC-AGENT-03","min_role":"viewer","score":0.3742}]
+analyst: Ma trận thẩm quyền phê duyệt theo giá trị yêu cầu
+[{"doc_id":"DOC-CREDIT-03","min_role":"viewer","score":0.4963},{"doc_id":"DOC-ORDER-03","min_role":"viewer","score":0.4198},{"doc_id":"DOC-CREDIT-05","min_role":"viewer","score":0.4143},{"doc_id":"DOC-ORDER-01","min_role":"viewer","score":0.4105},{"doc_id":"DOC-VENDOR-07","min_role":"viewer","score":0.4041},{"doc_id":"DOC-CREDIT-06","min_role":"analyst","score":0.3978},{"doc_id":"DOC-ORDER-02","min_role":"viewer","score":0.395},{"doc_id":"DOC-CREDIT-08","min_role":"viewer","score":0.3943},{"doc_id":"DOC-AGENT-01","min_role":"viewer","score":0.3892},{"doc_id":"DOC-AGENT-04","min_role":"viewer","score":0.3866}]
+[PASS] viewer không thấy tài liệu min_role analyst/admin
+[PASS] analyst thấy tài liệu min_role analyst
+
+## Lineage và manifest
+  2026-12-15T09:53:16.890015+00:00 pipeline.bronze COMPLETE bronze/cdc=0
+  2026-12-15T09:53:15.650174+00:00 pipeline.bronze START 
+  2026-12-15T09:53:15.158188+00:00 pipeline.bronze COMPLETE bronze/cdc=0
+  2026-12-15T09:53:13.896706+00:00 pipeline.bronze START 
+  2026-12-15T09:53:02.786487+00:00 pipeline.bronze COMPLETE bronze/cdc=0
+  2026-12-15T09:53:01.438069+00:00 pipeline.bronze START 
+  2026-12-15T09:52:10.063058+00:00 pipeline.publish COMPLETE serving.account_features=200 manifests/latest.json=1
+  2026-12-15T09:52:09.758934+00:00 pipeline.publish START 
+  2026-12-15T09:52:08.405259+00:00 pipeline.gold COMPLETE gold/account_facts=200 gold/region_summary=8
+  2026-12-15T09:52:07.978091+00:00 pipeline.gold START 
+{"gold_version":9,"region_summary_version":9,"bronze_version":11,"published_at":"2026-12-15T09:52:09.876618+00:00","published_ms":1797328329876,"cdc_delay_seconds":57.932,"latest_source_ms":1797328271944,"airflow_run_id":"scheduled__2026-12-15T09:51:00+00:00","accounts":200}
+đã trả C-1001 về 165000000
+
+Kết quả: 14 PASS, 0 FAIL

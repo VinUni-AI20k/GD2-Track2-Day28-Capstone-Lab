@@ -1,0 +1,52 @@
+# cp2-cdc.txt — 2026-12-15T09:35:04Z — host Linux 6.6.87.2-microsoft-standard-WSL2 — git f76d319
+
+## Bộ sinh dữ liệu xác định (seed=28)
+ Container vin-day28-seed-run-d5ef5827a1d5 Creating 
+ Container vin-day28-seed-run-d5ef5827a1d5 Created 
+ Container vin-day28-seed-run-772a7d6102c6 Creating 
+ Container vin-day28-seed-run-772a7d6102c6 Created 
+ Container vin-day28-seed-run-47a82bcac363 Creating 
+ Container vin-day28-seed-run-47a82bcac363 Created 
+lần 1: seed=28 sha256=e6a35c02346f01265b64e56bd07a3d23240d0a9aab8b5de3e90d787b02f34943
+lần 2: seed=28 sha256=e6a35c02346f01265b64e56bd07a3d23240d0a9aab8b5de3e90d787b02f34943
+seed khác: seed=29 sha256=3358f38a708e7d438aa91747478b20539a76b728de81ab655ab62d288effd37e
+[PASS] hai lần chạy cùng seed -> cùng checksum
+[PASS] seed khác -> checksum khác
+seed_info|28|e6a35c02346f01265b64e56bd07a3d23240d0a9aab8b5de3e90d787b02f34943|200|2000|300
+[PASS] checksum đã nạp khớp bộ sinh
+
+## Số dòng nguồn
+crm.accounts|200
+erp.orders|2000
+erp.credit_requests|300
+enterprise|37|9925000000
+mid|61|1995000000
+sme|102|400000000
+8
+[PASS] >= 200 khách, 2000 đơn, 300 yêu cầu
+
+## Debezium connector
+{"name":"vin-postgres-cdc","connector":"RUNNING","tasks":["RUNNING"]}
+[PASS] connector RUNNING
+{"database.password":"${env:CDC_PASSWORD}","publication.name":"day28_publication","slot.name":"day28_slot","table.include.list":"crm.accounts,erp.orders,erp.credit_requests","snapshot.mode":"initial"}
+day28_slot|pgoutput|t
+
+## Topic Kafka
+vin.crm.accounts
+vin.erp.credit_requests
+vin.erp.orders
+[PASS] đủ 3 topic vin.*
+vin.crm.accounts: offset cuối=200, dòng nguồn=200
+[PASS] snapshot vin.crm.accounts đủ dòng
+vin.erp.orders: offset cuối=2000, dòng nguồn=2000
+[PASS] snapshot vin.erp.orders đủ dòng
+vin.erp.credit_requests: offset cuối=300, dòng nguồn=300
+[PASS] snapshot vin.erp.credit_requests đủ dòng
+
+## Sửa credit_vnd một khách -> thấy sự kiện trong topic
+C-1001: 165000000 -> 164000000; sự kiện nhận sau 3.85s
+{"op":"u","before":null,"after":{"id":"C-1001","credit_vnd":164000000,"updated_at":"2026-12-15T09:35:37.931377Z"},"source":{"lsn":48110128,"ts_ms":1797327337949}}
+[PASS] sự kiện op=u mang credit_vnd mới
+đã trả C-1001 về 165000000 (tạo thêm một sự kiện u)
+
+Kết quả: 10 PASS, 0 FAIL
