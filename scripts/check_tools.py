@@ -135,11 +135,18 @@ def rpc(port,token,method="tools/list", name=None, args=None):
         path+="/"
     params={"name":name,"arguments":args or {}} if name else {}
     body=json.dumps(dict(id=1,jsonrpc="2.0",method=method,params=params)).encode()
-    try:
-        with urlopen(Request(f"http://127.0.0.1:{port}"+path,headers=headers,data=body),timeout=30) as res:
-            content=res.read().decode().strip()
-    except HTTPError as e:
-        return {"isError":True,"http":e.code}
+    for attempt in range(3):
+        try:
+            with urlopen(Request(f"http://127.0.0.1:{port}"+path,headers=headers,data=body),timeout=30) as res:
+                content=res.read().decode().strip()
+            break
+        except HTTPError as e:
+            return {"isError":True,"http":e.code}
+        except ConnectionError:
+            # Máy chủ trả 401 rồi đóng kết nối khi body chưa đọc hết có thể làm client bị reset: thử lại
+            if attempt == 2:
+                raise
+            time.sleep(0.3)
     if content.startswith("event:") or content.startswith("data:"):
         content=next(x[5:].strip() for x in content.splitlines() if x.startswith("data:"))
     msg=json.loads(content)

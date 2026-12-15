@@ -54,7 +54,7 @@ async def _chat(request):
 
 
 def _serve(app, port):
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level=os.environ.get("TEST_LOG", "warning")))
     threading.Thread(target=lambda: asyncio.run(server.serve(), loop_factory=asyncio.SelectorEventLoop),
                      daemon=True).start()
     for _ in range(150):
@@ -177,3 +177,16 @@ def test_a2a_failure_is_reported_not_hung(stack):
     finally:
         os.environ["MCP_KNOWLEDGE_URL"] = old
     assert status == 200 and reply["result"]["status"]["state"] == "failed"
+
+
+def test_a2a_client_against_real_research_agent(stack, monkeypatch):
+    """gateway_client.ask_research_agent (phía agent-api) nói chuyện được với research-agent thật."""
+    import gateway_client as gc
+    monkeypatch.setenv("RESEARCH_AGENT_URL", f"http://127.0.0.1:{PORTS['research']}")
+    ok = asyncio.run(gc.ask_research_agent("Trần hạn mức theo từng phân khúc là bao nhiêu?", timeout=60))
+    assert ok["state"] == "completed" and "[DOC-" in ok["answer"] and "DOC-CREDIT-01" in ok["sources"]
+    assert "DOC-CREDIT-05" not in ok["sources"]            # research chỉ thấy tài liệu viewer
+    real_env = gc._env   # client và server dùng chung os.environ trong test, nên chỉ đổi phía client
+    monkeypatch.setattr(gc, "_env", lambda n, d=None: "sai-token-0123456789abcdef" if n == "A2A_TOKEN" else real_env(n, d))
+    bad = asyncio.run(gc.ask_research_agent("x", timeout=20))
+    assert bad["state"] != "completed" and bad["error"]
