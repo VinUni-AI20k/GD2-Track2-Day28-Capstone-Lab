@@ -6,12 +6,13 @@ Mô hình dùng trong lần chạy này là `nvidia/nemotron-3-ultra-550b-a55b:f
 
 ### Đã đạt trên hệ Docker thật
 
-Máy chạy: Windows 11, WSL2 Ubuntu, 20 luồng CPU, 23,8 GiB RAM; Docker Engine 28.4.0 được cấp 11,6 GiB. Các script này không gọi mô hình ngôn ngữ.
+Máy chạy: Windows 11, WSL2 Ubuntu, 20 luồng CPU, 23,8 GiB RAM; Docker Engine 28.4.0 được cấp 11,6 GiB. Chỉ `cp4-research-agent` có gọi mô hình ngôn ngữ.
 
 | Script | Nội dung | Kết quả | Bằng chứng |
 |---|---|---|---|
 | `cp4-mcp-actions` | Gọi thẳng MCP server: quyền, token sai và hết hạn, chống ghi trùng, 6 loại tham số sai | 16/16 | `evidence/cp4-mcp-actions.txt` |
 | `cp5-sandbox` | Cô lập sandbox, quyền ở backend, A2A, log không chứa khóa | 16/16 | `evidence/cp5-sandbox.txt` |
+| `cp4-research-agent` | Agent card công khai, 401 khi thiếu hoặc sai token, tác vụ hoàn thành có trích nguồn, tác vụ lỗi kết thúc ở `failed` | 7/7 | `evidence/cp4-research-agent.txt` |
 
 ### Bộ chạy chung
 
