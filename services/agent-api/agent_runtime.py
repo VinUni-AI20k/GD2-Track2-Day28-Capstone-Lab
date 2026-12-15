@@ -215,15 +215,25 @@ class AgentRuntime:
         return str(content or "").strip()
 
     @staticmethod
-    def _extract_interrupt(result: dict[str, Any]) -> dict[str, Any] | None:
-        interrupts = result.get("__interrupt__")
-        if not interrupts:
-            return None
-        first = interrupts[0]
-        val = getattr(first, "value", first)
-        if isinstance(val, dict):
-            return val
-        return {"message": str(val)}
+    def _extract_interrupt(result: dict[str, Any], agent: Any = None, config: dict[str, Any] | None = None) -> dict[str, Any] | None:
+        interrupts = result.get("__interrupt__") if isinstance(result, dict) else None
+        if interrupts:
+            first = interrupts[0]
+            val = getattr(first, "value", first)
+            return val if isinstance(val, dict) else {"message": str(val)}
+
+        # In LangGraph 0.3.x, interrupts are also recorded on graph state tasks
+        if agent is not None and config is not None:
+            try:
+                snapshot = agent.get_state(config)
+                for task in getattr(snapshot, "tasks", ()) or ():
+                    task_interrupts = getattr(task, "interrupts", ()) or ()
+                    if task_interrupts:
+                        val = getattr(task_interrupts[0], "value", task_interrupts[0])
+                        return val if isinstance(val, dict) else {"message": str(val)}
+            except Exception:
+                pass
+        return None
 
     @classmethod
     def _extract_final_answer(cls, result: dict[str, Any]) -> str:
@@ -283,7 +293,7 @@ class AgentRuntime:
             agent = _create_langgraph_agent(model=model, tools=tools, checkpointer=self.checkpointer)
 
             result = agent.invoke(payload, config=config)
-            interrupt_payload = self._extract_interrupt(result)
+            interrupt_payload = self._extract_interrupt(result, agent=agent, config=config)
             if interrupt_payload is not None:
                 return {
                     "thread_id": thread_id,

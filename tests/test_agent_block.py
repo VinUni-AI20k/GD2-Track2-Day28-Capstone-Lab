@@ -49,11 +49,18 @@ from shared.auth import (  # noqa: E402
 )
 
 
+_LOADED_MODULES: dict[str, Any] = {}
+
+
 def _load_module(name: str, file_path: Path) -> Any:
+    key = str(file_path.resolve())
+    if key in _LOADED_MODULES:
+        return _LOADED_MODULES[key]
     spec = importlib.util.spec_from_file_location(name, str(file_path))
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    _LOADED_MODULES[key] = mod
     return mod
 
 

@@ -65,9 +65,15 @@
 - Tổng chi phí toàn bộ quá trình phát triển và chạy 3 lần `make test`: _(điền số liệu thực tế từ dashboard nhà cung cấp / LiteLLM)_.
 
 ## 9. Lỗi thật đã gặp và cách sửa (tối thiểu 5 lỗi của cả nhóm)
-1. _(Điền lỗi thật gặp khi triển khai/chạy thử — nêu triệu chứng, nguyên nhân gốc và cách sửa)_
-2. _(Điền)_
-3. _(Điền)_
+1. **HITL `interrupt()` gây `INVALID_CHAT_HISTORY` (HTTP 500) trên LangGraph 0.3.21**:
+   - *Triệu chứng*: Khi `create_credit_request` tạm dừng bằng `interrupt()`, `POST /chat` trả 500 với lỗi `Found AIMessages with tool_calls that do not have a corresponding ToolMessage`.
+   - *Nguyên nhân gốc*: Trên LangGraph 0.3.x, `agent.invoke()` trả state không luôn chứa khóa `__interrupt__`, làm nhánh fallback khi câu trả lời rỗng gửi thêm `HumanMessage` trong khi tool call đang chờ `Command(resume=...)`.
+   - *Cách sửa*: Cập nhật `_extract_interrupt()` trong `services/agent-api/agent_runtime.py` để kiểm tra thêm `agent.get_state(config).tasks[*].interrupts`, đảm bảo nhận diện đúng trạng thái `approval_required`.
+2. **Trùng metric Prometheus (`Duplicated timeseries in CollectorRegistry`) khi nạp lại module `sandbox-runner` trong test**:
+   - *Triệu chứng*: Chạy 2 test liên tiếp nạp `services/sandbox-runner/app.py` báo `ValueError: Duplicated timeseries in CollectorRegistry`.
+   - *Nguyên nhân gốc*: `prometheus_client.Counter` đăng ký vào global `REGISTRY`; nạp lại module bằng `importlib` tạo bộ đếm trùng tên `day28_sandbox_runs_total`.
+   - *Cách sửa*: Cache module theo đường dẫn file trong `tests/test_agent_block.py` để chỉ đăng ký collector một lần.
+3. _(Điền thêm lỗi thật từ các vai khác)_
 4. _(Điền)_
 5. _(Điền)_
 
