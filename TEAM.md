@@ -71,10 +71,10 @@ Gắn metrics ngay khi viết service, không để đến CP6. Chọn máy mạ
 
 ## Hoàng · Agent, phân quyền và an toàn
 
-- [ ] **Buổi đầu**: H4, H7. Giao `libs/authz` bản chạy được trong ngày đầu tiên.
-- [ ] **CP2**: Bộ sinh dữ liệu xác định trong `data-gen/` theo schema H1. Hai lần chạy cùng seed cho cùng checksum, đổi seed thì dữ liệu đổi (giảng viên sẽ chạy seed khác).
-- [ ] **CP4**: `mcp-actions` (gửi lại cùng `idempotency_key` chỉ tạo một dòng ERP), `POST /tools/call` trong `agent-api`, `research-agent` A2A có trích nguồn (gọi `mcp-knowledge` qua LiteLLM, không bao giờ tạo yêu cầu hạn mức).
-- [ ] **CP5**: `agent-api` bằng FastAPI và LangGraph: đăng nhập, chat, duyệt/từ chối, xem hội thoại, gọi công cụ. Bộ nhớ theo người dùng và hội thoại trong Postgres. Chỉ ghi ERP sau khi analyst/admin duyệt. Chặn chỉ thị độc hại trong tài liệu. `sandbox-runner` không mạng, hệ thống tệp gốc chỉ đọc, giới hạn tài nguyên và thời gian (runc cứng hóa nếu không có gVisor). Ghi trace `agent-chat` và span từng công cụ.
+- [x] **Buổi đầu**: H4, H7. Giao `libs/authz` bản chạy được trong ngày đầu tiên.
+- [x] **CP2**: Bộ sinh dữ liệu xác định trong `data-gen/` theo schema H1. Hai lần chạy cùng seed cho cùng checksum, đổi seed thì dữ liệu đổi (giảng viên sẽ chạy seed khác).
+- [x] **CP4**: `mcp-actions` (gửi lại cùng `idempotency_key` chỉ tạo một dòng ERP), `POST /tools/call` trong `agent-api`, `research-agent` A2A có trích nguồn (gọi `mcp-knowledge` qua LiteLLM, không bao giờ tạo yêu cầu hạn mức).
+- [x] **CP5**: `agent-api` bằng FastAPI và LangGraph: đăng nhập, chat, duyệt/từ chối, xem hội thoại, gọi công cụ. Bộ nhớ theo người dùng và hội thoại trong Postgres. Chỉ ghi ERP sau khi analyst/admin duyệt. Chặn chỉ thị độc hại trong tài liệu. `sandbox-runner` không mạng, hệ thống tệp gốc chỉ đọc, giới hạn tài nguyên và thời gian (runc cứng hóa nếu không có gVisor). Ghi trace `agent-chat` và span từng công cụ.
 - [ ] **Bàn giao**: `evidence/cp5-*`, bộ chạy kiểm thử dùng chung, kết quả 3 lần chạy CP7.
 
 ## Chia 10 ca kiểm thử và báo cáo
