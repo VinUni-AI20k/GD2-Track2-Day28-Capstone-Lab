@@ -1,0 +1,9 @@
+.git
+.env
+*.env
+*.key
+*.pem
+.work/
+models/
+evidence/
+submission/
