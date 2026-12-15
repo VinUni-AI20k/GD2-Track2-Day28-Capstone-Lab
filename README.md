@@ -13,7 +13,7 @@ make up
 make verify
 ```
 
-`make up` tự sinh bí mật nội bộ trong `.env`, tải mô hình embedding vào `models/` trong lần đầu và chờ các dịch vụ sẵn sàng. `make verify` chạy kiểm tra CP1, tạo một virtual key tạm có ngân sách 0,50 USD, thu hồi key sau khi kiểm tra và ghi kết quả đạt vào `evidence/cp1-core.txt`.
+`make up` tự sinh bí mật nội bộ trong `.env`, tải mô hình embedding vào `models/` trong lần đầu và chờ các dịch vụ sẵn sàng. `make verify` chạy kiểm tra CP1, tạo một virtual key tạm có ngân sách 0,50 USD, thu hồi key sau khi kiểm tra và ghi kết quả đạt vào [evidence/cp1-core.txt](evidence/cp1-core.txt).
 
 | Dịch vụ | Địa chỉ từ máy |
 |---|---|
@@ -21,7 +21,7 @@ make verify
 | Qdrant | `127.0.0.1:28107` |
 | LiteLLM | `127.0.0.1:28108` |
 
-`make up-core` và `make verify-core` kiểm tra Postgres, MinIO và Qdrant. Khi chưa có khóa mô hình chat, dùng `make verify-embedding` sau `make up` để kiểm thử đường embedding nội bộ. Kết quả chạy phần này được lưu tại [evidence/cp1-local.txt](evidence/cp1-local.txt). Dùng `make status` để xem trạng thái và `make stop` để dừng các dịch vụ, giữ nguyên dữ liệu.
+`make up-core` và `make verify-core` kiểm tra Postgres, MinIO và Qdrant. Khi chưa có khóa mô hình chat, dùng `make verify-embedding` sau `make up` để kiểm thử đường embedding nội bộ. Dùng `make status` để xem trạng thái và `make stop` để dừng các dịch vụ, giữ nguyên dữ liệu.
 
 ## Bài toán
 
