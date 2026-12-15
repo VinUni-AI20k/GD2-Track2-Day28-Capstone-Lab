@@ -1,0 +1,16 @@
+services:
+  litellm:
+    depends_on:
+      fixtures:
+        condition: service_started
+  fixtures:
+    image: ghcr.io/berriai/litellm:v1.111.0
+    entrypoint: ["python", "-B", "/fixtures.py"]
+    volumes:
+      - ./tests/gateway/fixtures.py:/fixtures.py:ro
+    mem_limit: 128m
+    labels:
+      day28.fixture: "llm-embedding-mcp-otlp"
+    networks:
+      models:
+        aliases: [vllm-embedding, mcp-data, mcp-knowledge, mcp-actions]
