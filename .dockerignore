@@ -1,0 +1,12 @@
+# Build context la goc repo (nhieu Dockerfile dung context: ..). Khong dua khoa, model, bang chung vao context.
+.git
+.env
+.llm.env
+.secrets
+models
+evidence
+submission
+compose.local.yaml
+**/__pycache__
+**/*.pyc
+**/*.egg-info
