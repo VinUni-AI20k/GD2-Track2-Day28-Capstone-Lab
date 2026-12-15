@@ -11,3 +11,4 @@ mk() { # alias, ngân sách
 echo "AGENT_API_LLM_KEY=$(mk agent-api 1.0)"
 echo "RESEARCH_AGENT_LLM_KEY=$(mk research-agent 0.5)"
 echo "MCP_KNOWLEDGE_LLM_KEY=$(mk mcp-knowledge 0.2)"
+echo "PIPELINE_LLM_KEY=$(mk pipeline 0.2)"   # pipeline chỉ cần alias embed (docs_embed)
