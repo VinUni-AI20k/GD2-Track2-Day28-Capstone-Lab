@@ -75,6 +75,10 @@ def validate(log):
         VALUES ('{test_id}','Công ty kiểm tra CDC','Hà Nội','sme','active',10000000); COMMIT;""")
         v1 = next_version(v)
         check(fact(customer)[1]["credit_vnd"] == changed and fact(test_id)[0] == 200, "Update/insert missing")
+        zero = fact(test_id)[1]
+        check(all(zero[field] == 0 for field in ("confirmed_orders", "confirmed_total_vnd", "open_requests")),
+              "Customer without transactions must have zero counts and revenue")
+        log("Customer without transactions: confirmed_orders=0, confirmed_total_vnd=0, open_requests=0")
         log(f"CRM {customer} {old} -> {changed}, inserted {test_id}, Gold v{v} -> v{v1} after {time.monotonic()-t:.1f}s")
         start = datetime.now(timezone.utc).isoformat()
         sql(f"UPDATE crm.accounts SET credit_vnd=401000000, updated_at=now() WHERE id='{customer}';")

@@ -9,7 +9,7 @@ from init_env import ENV, values
 
 
 def compose(*args, stdin=None, capture=False):
-    result = subprocess.run(["docker", "compose", *args], text=True, input=stdin,
+    result = subprocess.run(["docker", "compose", *args], text=True, encoding="utf-8", input=stdin,
                             stdout=subprocess.PIPE if capture else None,
                             stderr=subprocess.PIPE if capture else None)
     if result.returncode:
@@ -23,7 +23,7 @@ def sql(query, db="capstone"):
 
 
 def manifest():
-    return json.loads((DATA / "manifest.json").read_text())
+    return json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
 
 
 def seed():
@@ -40,7 +40,7 @@ def seed():
         path = DATA / f"{table}.csv"
         if hashlib.sha256(path.read_bytes()).hexdigest() != meta["sha256"][path.name]:
             raise RuntimeError(f"Invalid input: {path.name}")
-        statements.extend([f"COPY {table} FROM STDIN WITH (FORMAT csv);", path.read_text().rstrip("\n"), r"\."])
+        statements.extend([f"COPY {table} FROM STDIN WITH (FORMAT csv);", path.read_text(encoding="utf-8").rstrip("\n"), r"\."])
     statements.extend([f"INSERT INTO public.seed_info(seed, checksum) VALUES ({int(meta['seed'])}, '{checksum}');", "COMMIT;"])
     sql("\n".join(statements))
     print("Seed loaded:", meta["seed"], meta["rows"][:3])

@@ -1,22 +1,23 @@
-2026-12-15T09:11:13+00:00
-CP3 check verify-c644ecb6b3, Airflow scheduled CDC with no manual publish
-{"bronze/cdc": {"version": 0, "rows": 2504}, "bronze/documents": {"version": 0, "rows": 43}, "silver/documents": {"version": 0, "rows": 43}, "gold/account_facts": {"version": 0, "rows": 200}, "gold/region_summary": {"version": 0, "rows": 8}, "silver/accounts": {"version": 0, "rows": 200}, "silver/orders": {"version": 0, "rows": 2000}, "silver/credit_requests": {"version": 0, "rows": 300}}
-Contracts: 21 CDC, 7 documents
+2026-12-15T09:44:04+00:00
+CP3 check verify-9b468952a3, Airflow scheduled CDC with no manual publish
+{"bronze/cdc": {"version": 0, "rows": 2500}, "bronze/documents": {"version": 0, "rows": 43}, "silver/documents": {"version": 0, "rows": 43}, "gold/account_facts": {"version": 0, "rows": 200}, "gold/region_summary": {"version": 0, "rows": 8}, "silver/accounts": {"version": 0, "rows": 200}, "silver/orders": {"version": 0, "rows": 2000}, "silver/credit_requests": {"version": 0, "rows": 300}}
+Contracts: 27 CDC, 7 documents
 Replay: {'changed': False, 'rows': 0, 'bronze_version': 0}
 Replay: {'changed': False, 'rows': 0, 'bronze_version': 0}
-CRM C-1018 152000000 -> 151000000, inserted C-769198584294, Gold v0 -> v1 after 52.3s
-Over cap, {'credit_cap': 1}, unchanged Gold v1, quarantine=quarantine/cdc-1797325983205556083.json
+Customer without transactions: confirmed_orders=0, confirmed_total_vnd=0, open_requests=0
+CRM C-1018 152000000 -> 151000000, inserted C-870335448654, Gold v0 -> v1 after 40.5s
+Over cap, {'credit_cap': 1}, unchanged Gold v1, quarantine=quarantine/cdc-1797327962740465130.json
 bronze_to_silver|success|1
 cdc_to_bronze|success|1
 contract_check|failed|1
 publish|upstream_failed|0
 silver_to_gold|upstream_failed|0
-Restored C-1018, deleted C-769198584294, Gold v1 -> v2, Gold 404 and serving count=0 for deleted ID
-2026-12-15T09:14:03.959968+00:00 c20a243b-cdb1-4cd5-baba-cd64d3bdfaf2 publish COMPLETE rows=200
-2026-12-15T09:14:02.557273+00:00 b27723df-3131-4de4-a3c2-40d185e7d2db contract COMPLETE rows=21
-2026-12-15T09:13:03.209878+00:00 38e1121f-173b-4390-8669-4ecc22acf40a contract FAIL rows=0
-2026-12-15T09:12:04.318896+00:00 ff847c32-3daf-42e1-a6b6-47fd70f6a67d publish COMPLETE rows=201
-2026-12-15T09:12:03.069715+00:00 5bdcd0e9-1091-49c3-963b-f568506ffaed contract COMPLETE rows=21
-2026-12-15T09:10:13.299866+00:00 15027b57-6dde-4e61-ac36-c2f5f5265e5e publish COMPLETE rows=200
-2026-12-15T09:10:09.033729+00:00 bc2cf839-9d79-45be-9157-c098ddcadc76 contract COMPLETE rows=21
+Restored C-1018, deleted C-870335448654, Gold v1 -> v2, Gold 404 and serving count=0 for deleted ID
+2026-12-15T09:47:05.276567+00:00 f7348e8f-8e7d-4e50-992e-d339fd85ff9d publish COMPLETE rows=200
+2026-12-15T09:47:03.226466+00:00 3f6d1e01-51af-4352-bfac-69e6008eee62 contract COMPLETE rows=27
+2026-12-15T09:46:02.748903+00:00 99e63a03-ad17-4857-96d0-ecf2f56bb3a1 contract FAIL rows=0
+2026-12-15T09:45:05.524250+00:00 dcda6cdd-f1af-40a6-8d04-8738eedd335b publish COMPLETE rows=201
+2026-12-15T09:45:03.447030+00:00 b44a73b9-6c31-4255-91c5-960d67ab2a3d contract COMPLETE rows=27
+2026-12-15T09:44:22.118131+00:00 d08a4ac4-88ec-4adb-b99d-02be46c94095 publish COMPLETE rows=200
+2026-12-15T09:44:17.307382+00:00 75a28df9-197a-4193-b2f3-5a88cae2afe8 contract COMPLETE rows=27
 PASS

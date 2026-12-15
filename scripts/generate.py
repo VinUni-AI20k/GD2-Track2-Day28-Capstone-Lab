@@ -111,11 +111,12 @@ def generate(seed, out):
         with (out / f"{table}.csv").open("w", encoding="utf8", newline="") as f:
             csv.writer(f, lineterminator="\n").writerows(rows)
     docs = list(documents(accounts[0][0]))
-    (out / "documents.json").write_text(json.dumps(docs, ensure_ascii=False, indent=2) + "\n")
+    (out / "documents.json").write_text(json.dumps(docs, ensure_ascii=False, indent=2) + "\n",
+                                         encoding="utf-8", newline="\n")
     files = [f"{t}.csv" for t in TABLES] + ["documents.json"]
     hashes = {name: hashlib.sha256((out / name).read_bytes()).hexdigest() for name in files}
     manifest = dict(seed=seed, rows=[len(accounts), len(orders), len(requests), len(docs)], sha256=hashes)
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     return manifest
 
 

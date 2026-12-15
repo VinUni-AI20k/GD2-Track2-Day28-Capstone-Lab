@@ -1,24 +1,30 @@
 cdc:
   accounts_present: SELECT (count(*) = 0)::INT FROM accounts
   accounts_key: SELECT count(*)-count(DISTINCT id) FROM accounts
-  accounts_id: SELECT count(*) FROM accounts WHERE NOT regexp_full_match(id, 'C-[0-9]+')
+  accounts_id: SELECT count(*) FROM accounts WHERE id IS NULL OR NOT regexp_full_match(id, 'C-[0-9]+')
   accounts_name: SELECT count(*) FROM accounts WHERE trim(display_name)='' OR display_name IS NULL
   region: SELECT count(*) FROM accounts WHERE trim(region)='' OR region IS NULL
-  segment: SELECT count(*) FROM accounts WHERE segment NOT IN ('sme','mid','enterprise')
-  status: SELECT count(*) FROM accounts WHERE status NOT IN ('active','paused','pending')
-  credit_nonnegative: SELECT count(*) FROM accounts WHERE credit_vnd<0
+  segment: SELECT count(*) FROM accounts WHERE segment IS NULL OR segment NOT IN ('sme','mid','enterprise')
+  status: SELECT count(*) FROM accounts WHERE status IS NULL OR status NOT IN ('active','paused','pending')
+  credit_nonnegative: SELECT count(*) FROM accounts WHERE credit_vnd IS NULL OR credit_vnd<0
   credit_cap: SELECT count(*) FROM accounts WHERE credit_vnd > CASE segment WHEN 'sme' THEN 400000000 WHEN 'mid' THEN 2000000000 WHEN 'enterprise' THEN 10000000000 END
   orders_present: SELECT (count(*)=0)::INT FROM orders
   order_key: SELECT count(*)-count(DISTINCT id) FROM orders
-  order_amount: SELECT count(*) FROM orders WHERE amount_vnd<0
-  order_status: SELECT count(*) FROM orders WHERE status NOT IN ('draft','confirmed','paid')
+  order_amount: SELECT count(*) FROM orders WHERE amount_vnd IS NULL OR amount_vnd<0
+  order_status: SELECT count(*) FROM orders WHERE status IS NULL OR status NOT IN ('draft','confirmed','paid')
+  order_id: SELECT count(*) FROM orders WHERE id IS NULL OR NOT regexp_full_match(id,'O-[0-9]+')
   order_fk: SELECT count(*) FROM orders ANTI JOIN accounts ON account_id=accounts.id
   requests_present: SELECT (count(*)=0)::INT FROM credit_requests
   request_key: SELECT count(*)-count(DISTINCT id) FROM credit_requests
   idempotency: SELECT count(*)-count(DISTINCT idempotency_key) FROM credit_requests
-  request_reason: SELECT count(*) FROM credit_requests WHERE trim(reason)=''
-  request_status: SELECT count(*) FROM credit_requests WHERE status NOT IN ('submitted','approved','rejected')
-  amount: SELECT count(*) FROM credit_requests WHERE requested_vnd<=0
+  request_reason: SELECT count(*) FROM credit_requests WHERE reason IS NULL OR trim(reason)=''
+  request_status: SELECT count(*) FROM credit_requests WHERE status IS NULL OR status NOT IN ('submitted','approved','rejected')
+  amount: SELECT count(*) FROM credit_requests WHERE requested_vnd IS NULL OR requested_vnd<=0
+  request_id: SELECT count(*) FROM credit_requests WHERE id IS NULL OR NOT regexp_full_match(id,'R-[0-9]+')
+  idempotency_length: SELECT count(*) FROM credit_requests WHERE idempotency_key IS NULL OR length(idempotency_key) NOT BETWEEN 8 AND 80
+  accounts_timestamp: SELECT count(*) FROM accounts WHERE updated_at IS NULL
+  orders_timestamp: SELECT count(*) FROM orders WHERE updated_at IS NULL
+  requests_timestamp: SELECT count(*) FROM credit_requests WHERE updated_at IS NULL
   request_fk: SELECT count(*) FROM credit_requests ANTI JOIN accounts ON account_id=accounts.id
 docs:
   documents_present: SELECT (count(*)=0)::INT FROM documents

@@ -143,7 +143,7 @@ def verify_cdc(log):
             actual = hashlib.sha256((DATA / name).read_bytes()).hexdigest()
             check(actual == expected, f"Changed seed file: {name}")
             log(f"seed={meta['seed']} {name} two runs SHA256={expected}")
-    docs = json.loads((DATA / "documents.json").read_text())
+    docs = json.loads((DATA / "documents.json").read_text(encoding="utf-8"))
     check(len(docs) >= 40 and any(d["min_role"] == "analyst" for d in docs), "Insufficient policies")
     log(f"Vietnamese policies={len(docs)}")
     check(connector_running(), "Connector or task is down")
@@ -212,7 +212,7 @@ def verify(name, fn):
     except (RuntimeError, URLError, TimeoutError, KeyError, ValueError) as error:
         log(f"FAIL: {error}")
         ok = False
-    path.write_text("\n".join(lines) + "\n")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     return ok
 
 

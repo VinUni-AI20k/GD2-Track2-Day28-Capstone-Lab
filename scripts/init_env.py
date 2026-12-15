@@ -12,7 +12,7 @@ VIRTUAL = {"LITELLM_MASTER_KEY", "AGENT_LLM_KEY", "RESEARCH_LLM_KEY",
 def values(path):
     data = {}
     if path.exists():
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip() and not line.lstrip().startswith("#") and "=" in line:
                 key, value = line.split("=", 1)
                 data[key.strip()] = value.strip().strip("'").strip('"')
@@ -21,9 +21,9 @@ def values(path):
 
 def save(path, data):
     content = "".join(f"{k}={v}\n" for k, v in data.items())
-    if not path.exists() or path.read_text() != content:
+    if not path.exists() or path.read_text(encoding="utf-8") != content:
         temp = path.with_suffix(".tmp-" + secrets.token_hex(4))
-        with os.fdopen(os.open(temp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as out:
+        with os.fdopen(os.open(temp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w", encoding="utf-8", newline="\n") as out:
             out.write(content)
         temp.replace(path)
     path.chmod(0o600)

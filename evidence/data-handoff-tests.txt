@@ -1,0 +1,20 @@
+2026-12-15T09:45:37+00:00
+test_private_and_stable (test_cp12.Credentials.test_private_and_stable) ... ok
+test_connector_matches_seed (test_cp12.Fixtures.test_connector_matches_seed) ... ok
+test_policy_fixtures (test_cp12.Fixtures.test_policy_fixtures) ... ok
+test_relations (test_cp12.Fixtures.test_relations) ... ok
+test_reproducible (test_cp12.Fixtures.test_reproducible) ... ok
+test_out_of_order_embeddings_are_aligned_by_index (test_pipeline.EmbeddingRegression.test_out_of_order_embeddings_are_aligned_by_index) ... ok
+test_contract_rejects_nulls_and_blocks_previous_validation (test_pipeline.PipelineRegression.test_contract_rejects_nulls_and_blocks_previous_validation) ... ok
+test_document_removal_sends_stale_point_to_qdrant_delete (test_pipeline.PipelineRegression.test_document_removal_sends_stale_point_to_qdrant_delete) ... ok
+test_duplicate_document_ids_are_rejected_instead_of_dropped (test_pipeline.PipelineRegression.test_duplicate_document_ids_are_rejected_instead_of_dropped) ... ok
+test_empty_documents_have_schema_and_fail_contract_cleanly (test_pipeline.PipelineRegression.test_empty_documents_have_schema_and_fail_contract_cleanly) ... ok
+test_gold_totals_counts_and_customer_without_transactions (test_pipeline.PipelineRegression.test_gold_totals_counts_and_customer_without_transactions) ... ok
+test_lineage_identifies_datasets_versions_and_facet_metadata (test_pipeline.PipelineRegression.test_lineage_identifies_datasets_versions_and_facet_metadata) ... ok
+test_reverting_document_revision_does_not_duplicate_bronze (test_pipeline.PipelineRegression.test_reverting_document_revision_does_not_duplicate_bronze) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 1.818s
+
+OK
+PASS

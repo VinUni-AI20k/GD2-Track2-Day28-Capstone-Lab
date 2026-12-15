@@ -1,5 +1,6 @@
 import os
 import hmac
+import math
 import httpx
 from fastapi import FastAPI, HTTPException, Response
 from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
@@ -27,8 +28,10 @@ def embed(inputs):
     res = httpx.post("http://litellm:4000/v1/embeddings", timeout=90,
                      headers={"Authorization": "Bearer " + env("EMBED_KEY")},
                      json={"model": "embed", "input": inputs}).raise_for_status().json()
-    vectors = [i["embedding"] for i in res["data"]]
-    if len(vectors) != len(inputs) or any(len(v) != 384 for v in vectors):
+    data = sorted(res["data"], key=lambda item: item["index"])
+    vectors = [item["embedding"] for item in data]
+    if [item["index"] for item in data] != list(range(len(inputs))) or any(
+            len(v) != 384 or not all(math.isfinite(x) for x in v) for v in vectors):
         raise ValueError("Invalid embedding")
     return vectors
 

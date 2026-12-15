@@ -1,0 +1,9 @@
+2026-12-15T09:52:08+00:00
+PASS all account facts vs independent Silver SQL, all regions and Postgres serving: {"accounts": 200, "regions": 8, "gold_version": 2, "confirmed_total_vnd": 99232000000}
+Semantic top-5 via MCP/LiteLLM: DOC-CREDIT-03, DOC-CREDIT-01, DOC-CREDIT-04, DOC-CREDIT-06, DOC-VENDOR-07
+PASS semantic approval policy matches the source document
+PASS viewer/analyst document access checked through MCP, including server-side search filtering
+PASS document insert/update: stable Qdrant point ID, latest content visible through MCP
+PASS document removal: absent from Qdrant and MCP ID lookup
+PASS source bytes and original document collection restored; SHA256=da814e30abf04b86e920ff30451c6a715c4c7c3300d16664214d56e2aeedda3a
+PASS

@@ -1,6 +1,7 @@
 """Single-writer Delta lakehouse. The manifest is the committed read boundary."""
 import hashlib
 import json
+import os
 import re
 import threading
 import time
@@ -35,9 +36,12 @@ opts = dict(AWS_ENDPOINT_URL="http://minio:9000", AWS_REGION="us-east-1", AWS_AL
             AWS_ACCESS_KEY_ID="day28admin", AWS_SECRET_ACCESS_KEY=env("S3_PASSWORD"),
             AWS_S3_ALLOW_UNSAFE_RENAME="true", AWS_EC2_METADATA_DISABLED="true")
 tables = {"vin.crm.accounts": "accounts", "vin.erp.orders": "orders", "vin.erp.credit_requests": "credit_requests"}
-contracts = yaml.safe_load(Path("contracts.yaml").read_text())
+contracts = yaml.safe_load(Path(__file__).with_name("contracts.yaml").read_text(encoding="utf-8"))
 manifest = "manifests/latest.json"
 docstate = "manifests/documents.json"
+lake_root = os.environ.get("LAKE_ROOT", "s3://lake").rstrip("/")
+DOCUMENT_SCHEMA = pa.schema([(name, pa.string()) for name in
+                            ("id", "title", "category", "min_role", "content")])
 
 
 def get(path):
@@ -57,7 +61,7 @@ def keys(prefix):
 
 
 def delta(name, v=None):
-    return DeltaTable("s3://lake/" + name, version=v, storage_options=opts)
+    return DeltaTable(lake_root + "/" + name, version=v, storage_options=opts)
 
 
 def current(name):
@@ -73,7 +77,7 @@ def rows(name, v=None):
 
 def save(name, data, append=False):
     table = data if isinstance(data, pa.Table) else pa.Table.from_pylist(data)
-    write_deltalake("s3://lake/" + name, table, storage_options=opts,
+    write_deltalake(lake_root + "/" + name, table, storage_options=opts,
                     mode="append" if append else "overwrite")
     return current(name)
 
@@ -168,13 +172,17 @@ def contract(kind, run):
         checks = {name: db.execute(query).fetchone()[0] for name, query in contracts[kind].items()}
         failed = {k: n for k, n in checks.items() if n}
         source = current("bronze/cdc" if kind == "cdc" else "bronze/documents")
-        result = dict(kind=kind, version=source, checks=checks, failed=failed, run_id=run)
+        names = list(tables.values()) if kind == "cdc" else ["documents"]
+        result = dict(kind=kind, version=source, checks=checks, failed=failed, run_id=run,
+                      silver_versions={name: current("silver/" + name) for name in names})
         put(f"contracts/{kind}/{time.time_ns()}.json", result)
         if failed:
             bad_rows = []
             if "credit_cap" in failed:
                 query = contracts[kind]["credit_cap"].replace("count(*)", "*")
                 bad_rows = db.execute(query).fetch_arrow_table().to_pylist()
+            elif kind == "docs":
+                bad_rows = rows("silver/documents")
             put(f"quarantine/{kind}-{time.time_ns()}.json", dict(result, violations=bad_rows))
             if kind == "cdc":
                 put("contracts/rejected.json", result)
@@ -185,7 +193,10 @@ def contract(kind, run):
 
 def ensure_valid(kind):
     source = current("bronze/cdc" if kind == "cdc" else "bronze/documents")
-    if get(f"contracts/{kind}-valid.json").get("version") != source:
+    valid = get(f"contracts/{kind}-valid.json")
+    names = list(tables.values()) if kind == "cdc" else ["documents"]
+    versions = {name: current("silver/" + name) for name in names}
+    if valid.get("version") != source or valid.get("silver_versions") != versions:
         raise HTTPException(422, "Contract not verified for this version")
     return source
 
@@ -246,7 +257,7 @@ def publish():
 
 
 def documents():
-    return json.loads(Path("/data/documents.json").read_text())
+    return json.loads(Path("/data/documents.json").read_text(encoding="utf-8"))
 
 
 def docs_bronze():
@@ -256,7 +267,14 @@ def docs_bronze():
     if previous.get("revision") == revision:
         return {"changed": False, "rows": 0}
     if get("manifests/docs-staged.json").get("revision") != revision:
-        save("bronze/documents", [dict(revision=revision, document=json.dumps(d)) for d in docs], True)
+        # A reverted snapshot may already exist in Bronze. Append a revision once,
+        # otherwise identical old snapshots become duplicate Silver documents.
+        seen = {r["revision"] for r in rows("bronze/documents")} if current("bronze/documents") >= 0 else set()
+        if revision not in seen:
+            schema = pa.schema([("revision", pa.string()), ("document", pa.string())])
+            batch = pa.Table.from_pylist([dict(revision=revision, document=json.dumps(d)) for d in docs], schema=schema)
+            if len(batch) or current("bronze/documents") < 0:
+                save("bronze/documents", batch, True)
         put("manifests/docs-staged.json", {"revision": revision})
     return {"rows": len(docs)}
 
@@ -264,9 +282,10 @@ def docs_bronze():
 def docs_silver():
     rev = get("manifests/docs-staged.json")["revision"]
     docs = [json.loads(r["document"]) for r in rows("bronze/documents") if r["revision"] == rev]
-    unique = {doc["id"]: doc for doc in docs}
-    save("silver/documents", list(unique.values()))
-    return {"rows": len(unique)}
+    # Preserve duplicate IDs so the contract can reject them instead of silently
+    # dropping one policy. An empty snapshot still needs the document schema.
+    save("silver/documents", pa.Table.from_pylist(docs, schema=DOCUMENT_SCHEMA))
+    return {"rows": len(docs)}
 
 
 def docs_embed():
@@ -295,10 +314,45 @@ def docs_embed():
 
 def lineage(step, run, uid, event, n=0):
     now = datetime.now(timezone.utc)
-    data = dict(eventType=event, eventTime=now.isoformat(), run={"runId": uid, "facets": {"airflow": {"runId": run}}},
-                job={"namespace": "vin-day28", "name": step}, producer="https://vin-day28.local/pipeline",
-                schemaURL="https://openlineage.io/spec/2-0-2/OpenLineage.json#/definitions/RunEvent",
-                inputs=[], outputs=[dict(namespace="s3://lake", name=step, facets={"outputStatistics": {"rowCount": n}})])
+    producer = "https://vin-day28.local/pipeline"
+    schema = "https://openlineage.io/spec/2-0-2/OpenLineage.json"
+    silver_names = ["silver/" + name for name in tables.values()]
+    gold_names = ["gold/account_facts", "gold/region_summary"]
+    sources, targets = {
+        "bronze": (list(tables), ["bronze/cdc"]),
+        "silver": (["bronze/cdc"], silver_names),
+        "contract": (silver_names, ["contracts/cdc"]),
+        "gold": (silver_names, gold_names),
+        "publish": (gold_names, ["serving.account_features"]),
+        "docs_bronze": (["documents.json"], ["bronze/documents"]),
+        "docs_silver": (["bronze/documents"], ["silver/documents"]),
+        "docs_contract": (["silver/documents"], ["contracts/docs"]),
+        "docs_embed": (["silver/documents"], ["qdrant/docs"]),
+    }[step]
+    def dataset(name, output=False):
+        namespace = "s3://lake"
+        if name.startswith("vin."): namespace = "kafka://kafka:9092"
+        if name.startswith("serving."): namespace = "postgresql://postgres/capstone"
+        if name.startswith("qdrant/"): namespace = "http://qdrant:6333"
+        if name == "documents.json": namespace = "file:///data"
+        result = dict(namespace=namespace, name=name, facets={})
+        table_version = current(name) if name.startswith(("bronze/", "silver/", "gold/")) else -1
+        if table_version >= 0:
+            result["facets"]["day28_deltaVersion"] = dict(_producer=producer,
+                _schemaURL=schema + "#/$defs/DatasetFacet", deltaVersion=table_version)
+        if output:
+            count = len(rows(name)) if event == "COMPLETE" and table_version >= 0 else n
+            stats = dict(_producer=producer,
+                _schemaURL="https://openlineage.io/spec/facets/1-0-0/OutputStatisticsOutputDatasetFacet.json", rowCount=count)
+            result["outputFacets"] = {"outputStatistics": stats}
+            # Retain the legacy location consumed by the existing CP3 checker.
+            result["facets"]["outputStatistics"] = stats
+        return result
+    data = dict(eventType=event, eventTime=now.isoformat(), run={"runId": uid, "facets": {"day28_airflow": {
+                    "_producer": producer, "_schemaURL": schema + "#/$defs/RunFacet", "runId": run}}},
+                job={"namespace": "vin-day28", "name": step}, producer=producer,
+                schemaURL=schema + "#/$defs/RunEvent", inputs=[dataset(name) for name in sources],
+                outputs=[dataset(name, True) for name in targets])
     put(f"lineage/{now:%Y%m%d}/{time.time_ns()}-{step}.json", data)
 
 

@@ -2,6 +2,7 @@ import csv
 import hashlib
 import json
 import io
+import os
 from contextlib import redirect_stdout
 from pathlib import Path
 import stat
@@ -25,7 +26,7 @@ class Fixtures(unittest.TestCase):
         self.manifest = generate(309, self.path)
 
     def rows(self, table):
-        with (self.path / f"{table}.csv").open() as file:
+        with (self.path / f"{table}.csv").open(encoding="utf-8", newline="") as file:
             return list(csv.reader(file))
 
     def test_reproducible(self):
@@ -55,7 +56,7 @@ class Fixtures(unittest.TestCase):
             self.assertEqual(int(row[2]) % MILLION, 0)
 
     def test_policy_fixtures(self):
-        docs = json.loads((self.path / "documents.json").read_text())
+        docs = json.loads((self.path / "documents.json").read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(docs), 40)
         self.assertEqual(len({d["id"] for d in docs}), len(docs))
         self.assertEqual({d["min_role"] for d in docs}, {"viewer", "analyst", "admin"})
@@ -88,4 +89,5 @@ class Credentials(unittest.TestCase):
             self.assertEqual(init_env.values(provider)["LLM_MODEL"], "custom/model")
             self.assertGreaterEqual(len(init_env.values(env)["PG_ADMIN_PASSWORD"]), 24)
             for path in (env, provider):
-                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+                if os.name != "nt":
+                    self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
