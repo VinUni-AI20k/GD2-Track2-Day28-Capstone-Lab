@@ -1,8 +1,33 @@
+# Gateway and observability commands. Full lab startup is integrated separately.
 PYTHON ?= python
 GATEWAY = $(PYTHON) infra/litellm/gateway.py
 
-.PHONY: up gateway-up gateway-init gateway-test gateway-verify gateway-lab gateway-lab-stop gateway-stop gateway-status
+.PHONY: obs-init obs-up obs-up-full obs-status obs-stop obs-validate obs-credentials \
+        up gateway-up gateway-init gateway-test gateway-verify gateway-verify-local \
+        gateway-agent-check gateway-lab gateway-lab-stop gateway-stop gateway-status
 
+obs-init:
+	$(PYTHON) scripts/observability.py init
+
+obs-up:
+	$(PYTHON) scripts/observability.py up
+
+obs-up-full:
+	$(PYTHON) scripts/observability.py up --full
+
+obs-status:
+	$(PYTHON) scripts/observability.py status
+
+obs-stop:
+	$(PYTHON) scripts/observability.py stop
+
+obs-validate:
+	$(PYTHON) scripts/observability.py validate
+
+obs-credentials:
+	$(PYTHON) scripts/observability.py credentials
+
+# Retain the gateway branch's alias; this starts only the AI Gateway.
 up: gateway-up
 
 gateway-up:
@@ -17,6 +42,12 @@ gateway-test:
 gateway-verify:
 	$(GATEWAY) verify
 
+gateway-verify-local:
+	$(GATEWAY) verify-local
+
+gateway-agent-check:
+	$(PYTHON) infra/litellm/check_agent.py
+
 gateway-lab:
 	$(GATEWAY) lab
 
@@ -28,19 +59,3 @@ gateway-stop:
 
 gateway-status:
 	$(GATEWAY) status
-
-.PHONY: obs-init obs-up obs-up-full obs-status obs-stop obs-validate obs-credentials
-obs-init:
-	$(PYTHON) scripts/observability.py init
-obs-up:
-	$(PYTHON) scripts/observability.py up
-obs-up-full:
-	$(PYTHON) scripts/observability.py up --full
-obs-status:
-	$(PYTHON) scripts/observability.py status
-obs-stop:
-	$(PYTHON) scripts/observability.py stop
-obs-validate:
-	$(PYTHON) scripts/observability.py validate
-obs-credentials:
-	$(PYTHON) scripts/observability.py credentials
