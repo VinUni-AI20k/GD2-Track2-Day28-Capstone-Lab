@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-03",
+  "title": "Quy trình phê duyệt tín dụng nội bộ",
+  "category": "credit",
+  "min_role": "analyst",
+  "content": "Ai được phê duyệt hạn mức tín dụng? Trưởng phòng tín dụng duyệt yêu cầu trong thẩm quyền sau khi chuyên viên hoàn thành thẩm định. Giám đốc tài chính phê duyệt ngoại lệ đã có ý kiến quản trị rủi ro.\n\nMỗi yêu cầu phải có khóa idempotency riêng, từ 8 đến 80 ký tự. Khi gửi lại cùng khóa, hệ thống trả kết quả cũ và không tạo thêm yêu cầu. Không phê duyệt khi còn nợ quá hạn."
+}

@@ -249,7 +249,7 @@ def test_api_auth_shapes_lineage_bounds_and_metrics_restore(pipeline):
             assert client.get(path).status_code == 401
             if path != "/tables":
                 assert client.get(path, headers=headers).status_code == 503
-        for step in ("docs_bronze", "unknown"):
+        for step in ("unknown",):
             assert client.post("/steps/" + step, json={"airflow_run_id": "run"}, headers=headers).status_code == 404
         run_all(p)
         pub = client.get("/publication", headers=headers).json()

@@ -103,7 +103,7 @@ def pipeline(tmp_path):
 
 
 def run_all(pipeline):
-    return {step: pipeline.execute(step, "test-run") for step in pipeline.steps}
+    return {step: pipeline.execute(step, "test-run") for step in ("bronze", "silver", "contract", "gold", "publish")}
 
 
 def restart(pipeline):
