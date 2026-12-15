@@ -3,6 +3,7 @@ services:
     build:
       context: ..
       dockerfile: services/mcp-actions/Dockerfile
+    restart: unless-stopped
     ports:
       - "127.0.0.1:28114:28114"
     environment:
@@ -23,6 +24,7 @@ services:
     build:
       context: ..
       dockerfile: services/sandbox-runner/Dockerfile
+    restart: unless-stopped
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
@@ -47,6 +49,7 @@ services:
     build:
       context: ..
       dockerfile: services/research-agent/Dockerfile
+    restart: unless-stopped
     ports:
       - "127.0.0.1:28111:28111"
     environment:
@@ -69,6 +72,7 @@ services:
     build:
       context: ..
       dockerfile: services/agent-api/Dockerfile
+    restart: unless-stopped
     ports:
       - "127.0.0.1:28101:28101"
     environment:
@@ -82,6 +86,9 @@ services:
       SANDBOX_TOKEN: ${SANDBOX_TOKEN}
       RESEARCH_AGENT_URL: http://research-agent:28111
       A2A_TOKEN: ${A2A_TOKEN}
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY}
     mem_limit: 512m
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:28101/health')"]

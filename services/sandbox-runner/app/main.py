@@ -1,10 +1,12 @@
 import hmac
 import logging
 import os
+import time
 from contextlib import asynccontextmanager
 
 import docker
 from docker.errors import APIError, DockerException, ImageNotFound
+from docker.types import LogConfig
 from fastapi import FastAPI, Header, HTTPException, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from pydantic import BaseModel, Field
@@ -45,7 +47,7 @@ app = FastAPI(title="sandbox-runner", lifespan=lifespan)
 
 
 class RunRequest(BaseModel):
-    code: str = Field(..., min_length=1, max_length=20000)
+    code: str = Field(..., min_length=1, max_length=8000)
 
 
 def _verify_sandbox_token(authorization: str | None) -> None:
@@ -69,13 +71,8 @@ def metrics() -> Response:
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
-@app.post("/run")
-def run_code(
-    req: RunRequest,
-    authorization: str | None = Header(default=None),
-) -> dict:
-    _verify_sandbox_token(authorization)
-
+def _execute(code: str) -> dict:
+    """Run code in a throwaway container. Callers cannot choose image, mounts or network."""
     try:
         client = docker.from_env()
         _ensure_image(client)
@@ -90,7 +87,7 @@ def run_code(
 
     create_kwargs: dict = {
         "image": SANDBOX_IMAGE,
-        "command": ["python", "-I", "-c", req.code],
+        "command": ["python", "-I", "-c", code],
         "network_mode": "none",
         "read_only": True,
         "cap_drop": ["ALL"],
@@ -102,10 +99,14 @@ def run_code(
         "user": "65534:65534",
         "tmpfs": {"/tmp": "rw,noexec,nosuid,size=16m"},
         "detach": True,
+        # Endless output must not fill the disk or this service's memory.
+        "log_config": LogConfig(type="json-file", config={"max-size": "1m", "max-file": "1"}),
     }
     if SANDBOX_RUNTIME:
         create_kwargs["runtime"] = SANDBOX_RUNTIME
 
+    runtime = ""
+    started = time.perf_counter()
     try:
         container = client.containers.create(**create_kwargs)
         container.start()
@@ -123,6 +124,7 @@ def run_code(
         stdout = container.logs(stdout=True, stderr=False).decode("utf-8", errors="replace")[:4000]
         stderr = container.logs(stdout=False, stderr=True).decode("utf-8", errors="replace")[:2000]
         container.reload()
+        runtime = container.attrs.get("HostConfig", {}).get("Runtime", "")
         oom_killed = bool(container.attrs.get("State", {}).get("OOMKilled", False))
     finally:
         if container is not None:
@@ -131,6 +133,7 @@ def run_code(
             except APIError:
                 pass
 
+    seconds = round(time.perf_counter() - started, 3)
     outcome = "timeout" if timed_out else ("ok" if exit_code == 0 else "error")
     SANDBOX_RUNS_TOTAL.labels(outcome=outcome).inc()
 
@@ -140,5 +143,25 @@ def run_code(
         "oom_killed": oom_killed,
         "stdout": stdout,
         "stderr": stderr,
-        "outcome": outcome,
+        "runtime": runtime,
+        "seconds": seconds,
     }
+
+
+@app.post("/run")
+def run_code(
+    req: RunRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    _verify_sandbox_token(authorization)
+    return _execute(req.code)
+
+
+@app.get("/probe")
+def probe(authorization: str | None = Header(default=None)) -> dict[str, str]:
+    """Report the kernel and runtime that sandboxed code really sees."""
+    _verify_sandbox_token(authorization)
+    result = _execute("import platform; print(platform.release())")
+    if result["exit_code"] != 0:
+        raise HTTPException(status_code=503, detail=f"Probe failed: {result['stderr'][:300]}")
+    return {"kernel": result["stdout"].strip(), "runtime": result["runtime"]}

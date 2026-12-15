@@ -1,0 +1,23 @@
+# cp5-sandbox - 2026-12-15T23:49:10+07:00 - host: Linux x86_64
+== Sandbox
+PASS  probe: {'kernel': '6.6.87.2-microsoft-standard-WSL2', 'runtime': 'runc'}
+PASS  chay bang UID 65534: 65534
+PASS  khong co mang: OSError: [Errno 101] Network is unreachable
+PASS  he thong tep goc chi doc: OSError: [Errno 30] Read-only file system: '/etc/x'
+PASS  /tmp khong cho thuc thi: PermissionError: [Errno 13] Permission denied: '/tmp/t'
+PASS  vuot 128 MB RAM bi dung: exit 137, oom_killed=True
+PASS  gioi han 64 tien trinh: tao duoc 63 tien trinh con
+PASS  het gio bi dung: exit 137 sau 11.949 s
+== Quyen o backend
+PASS  viewer goi read_erp: 403
+PASS  viewer goi create_credit_request: 403
+PASS  viewer goi ask_research_agent: 403
+PASS  viewer duyet yeu cau: 403
+PASS  duyet khi khong co yeu cau: 409
+== A2A
+PASS  agent card cong khai: 200
+PASS  gui tac vu khong token: 401
+== Log
+PASS  log agent-api khong chua khoa: sach
+--- tong: 0 loi
+[cp5-sandbox] exit 0

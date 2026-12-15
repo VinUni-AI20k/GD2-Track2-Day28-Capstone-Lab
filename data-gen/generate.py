@@ -79,7 +79,9 @@ CREDIT_REASONS = [
     "Ký kết hợp đồng phân phối khu vực",
 ]
 
-BASE_TIME = datetime(2026, 1, 1, 0, 0, 0, tzinfo=timezone.utc)
+# Fixed, so output stays deterministic. Rows span 180 days up to mid-December 2026, which leaves
+# customers with orders paid in the last 90 days, as policy DOC-CREDIT-01 requires.
+BASE_TIME = datetime(2026, 6, 15, 0, 0, 0, tzinfo=timezone.utc)
 
 
 def _iso_ts(rng: random.Random, max_days: int = 180) -> str:
