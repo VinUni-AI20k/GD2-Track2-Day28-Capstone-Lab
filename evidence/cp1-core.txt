@@ -1,0 +1,19 @@
+2026-12-15T09:02:44+00:00
+postgres healthy
+minio healthy
+qdrant healthy
+vllm-embedding healthy
+litellm healthy
+No configured secret values found in service logs
+/var/run/postgresql:5432 - accepting connections
+Postgres wal_level=logical vector=0.8.7
+S3 buckets: artifacts, lake, langfuse
+Qdrant without api-key=401 with api-key=200
+LiteLLM liveliness=200 wrong key=401
+Virtual keys with budget verified: agent-api, research-agent, pipeline, mcp-knowledge
+embed: 2 different 384-dimensional vectors, 17 tokens
+LiteLLM embedding spend rows 3 -> 4, cost USD 0
+LiteLLM /metrics/ 58 metric names, e.g. litellm_accounting_batch_deliveries
+Chat via alias llm (openrouter/openai/gpt-5.4-mini), HTTP 200, 40 tokens
+Chào bạn, mình sẵn sàng hỗ trợ nhé!
+PASS

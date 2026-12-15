@@ -1,0 +1,22 @@
+2026-12-15T09:44:35+00:00
+port=28112, tools=['describe_dataset', 'read_crm', 'read_erp', 'query_gold', 'get_lineage'], error=None
+port=28113, tools=['search_documents', 'get_document'], error=None
+port=28114, tools=['create_credit_request'], error=None
+port=28108, tools=['actions-create_credit_request', 'knowledge-search_documents', 'knowledge-get_document', 'data-describe_dataset', 'data-read_crm', 'data-read_erp', 'data-query_gold', 'data-get_lineage'], error=None
+Direct viewer read_erp: denied
+Direct viewer read_crm: allowed
+Direct research read_erp: denied
+Direct research read_crm: denied
+Direct analyst read_erp: allowed
+Direct analyst read_crm: allowed
+Direct admin read_erp: allowed
+Direct admin read_crm: allowed
+Qdrant min_role=analyst, analyst visible=True
+Qdrant min_role=analyst, viewer visible=False
+Qdrant min_role=analyst, research visible=False
+Expired JWT 28112: 401
+Expired JWT 28113: 401
+Expired JWT 28114: 401
+Gateway analyst ERP isError=False, http=None, code=None
+Gateway viewer ERP isError=True, http=None, code=None
+PASS

@@ -1,0 +1,20 @@
+# CP4 phần Gateway/MCP/A2A + gateway_client - CHẠY CÔ LẬP trên máy dev (không phải hệ 22 container).
+# Mã thật: services/mcp_server.py, research_agent.py, gateway_client.py, scripts/check_tools.py::gateway. Postgres (lược đồ + quyền agent_app từ 01-init.sql) và Qdrant thật; LiteLLM, pipeline là bản giả; remote MCP của gateway_client là bản giả.
+# Bằng chứng chính thức vẫn là evidence/cp4-tools.txt do 'make verify-cp4' sinh trên hệ đầy đủ.
+# 2026-12-15T09:49:34Z  người chạy: Tào Quang Vinh
+
+.Forged JWT (khóa lạ) 28812: 401
+Forged JWT (alg=none) 28812: 401
+Forged JWT (khóa lạ) 28813: 401
+Forged JWT (alg=none) 28813: 401
+Forged JWT (khóa lạ) 28814: 401
+Forged JWT (alg=none) 28814: 401
+create_credit_request: thiếu/sai chữ ký duyệt và viewer đều bị từ chối, 0 dòng ghi
+Idempotency: 2 lần cùng khóa -> R-767412127315691379, created=True rồi replay=True, 1 dòng ERP
+Từ chối: vượt 5.000.000.000 VND, khách không tồn tại
+Đã xóa dòng ERP thử nghiệm
+A2A agent card: 200 không cần token
+A2A POST thiếu/sai token: 401
+A2A: completed, sources=DOC-CREDIT-01,DOC-VENDOR-07, trích dẫn [DOC-...] có
+A2A không tạo yêu cầu hạn mức nào
+============================= 21 passed in 17.50s =============================
