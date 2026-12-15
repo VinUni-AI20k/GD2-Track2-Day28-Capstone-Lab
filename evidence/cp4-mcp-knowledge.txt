@@ -1,0 +1,8 @@
+2026-12-15T10:44:20.156571+00:00 CP4 MCP Knowledge / live
+PASS tools/list, missing JWT rejected
+PASS viewer get_document x3, search category vendor hits 6
+PASS research get_document x3, search category vendor hits 6
+PASS analyst get_document x3, search category vendor hits 7
+PASS admin get_document x3, search category credit hits 10
+PASS credit policy top-1 DOC-CREDIT-01 score 0.6185
+PASS invalid top_k rejected

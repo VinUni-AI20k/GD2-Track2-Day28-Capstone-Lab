@@ -1,0 +1,9 @@
+**
+!shared/
+!shared/*.py
+!services/
+!services/mcp-knowledge/
+!services/mcp-knowledge/requirements.txt
+!services/mcp-knowledge/mcp_knowledge/
+!services/mcp-knowledge/mcp_knowledge/*.py
+**/__pycache__

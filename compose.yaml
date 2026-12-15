@@ -38,6 +38,32 @@ x-airflow: &airflow
   restart: unless-stopped
 
 services:
+  mcp-knowledge:
+    profiles: ["agents"]
+    build:
+      context: .
+      dockerfile: services/mcp-knowledge/Dockerfile
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      KNOWLEDGE_LLM_KEY: ${KNOWLEDGE_LLM_KEY}
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      LITELLM_URL: http://litellm:4000
+      QDRANT_URL: http://qdrant:6333
+    networks: [agents-net]
+    ports:
+      - "127.0.0.1:28113:8000"
+    mem_limit: 384m
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      litellm-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   mcp-data:
     profiles: ["agents"]
     build:
