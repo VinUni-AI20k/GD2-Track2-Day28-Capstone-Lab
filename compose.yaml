@@ -255,6 +255,21 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       APPROVAL_SECRET: ${APPROVAL_SECRET}
 
+  research-agent:
+    <<: *service
+    command: [research_agent:app]
+    ports: ["127.0.0.1:28111:8000"]
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      A2A_TOKEN: ${A2A_TOKEN}
+      RESEARCH_LLM_KEY: ${RESEARCH_LLM_KEY}
+      MCP_KNOWLEDGE_URL: http://mcp-knowledge:8000/mcp
+      LITELLM_URL: http://litellm:4000
+      PUBLIC_URL: http://research-agent:8000
+    depends_on:
+      mcp-knowledge: {condition: service_healthy}
+      litellm: {condition: service_healthy}
+
 networks:
   core-net:
   agents-net:
