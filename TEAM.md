@@ -2,7 +2,9 @@
 
 | Họ tên | MSSV | GitHub | Vai chính | Vai phụ |
 |---|---|---|---|---|
-| _(điền)_ | | | | |
+| Võ Huy Hoàng | 2A202603397 | https://github.com/ferr2764 | | |
+| Trần Anh Tú | 2A202603368 | https://github.com/TranAnh1205 | | |
+| Nguyễn Trung Anh | 2A202603413 | https://github.com/Rising-Apocalypse | | |
 
 Vai gợi ý (nhóm 3 người gộp bớt, nhóm 6 người tách riêng):
 - **Platform**: compose, mạng, volume, healthcheck, `make up`, secret/env.
