@@ -1,0 +1,71 @@
+services:
+  vllm-embedding:
+    image: vllm/vllm-openai-cpu:v0.35.0
+    command:
+      - /models/paraphrase-multilingual-MiniLM-L12-v2
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --runner
+      - pooling
+      - --served-model-name
+      - embed
+      - --max-model-len
+      - "512"
+      - --dtype
+      - float32
+    environment:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      # The Sentence Transformers default is 128. BERT has 512 learned positions.
+      VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+    volumes:
+      - type: bind
+        source: ./models
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - models
+    shm_size: 1g
+    mem_limit: 5g
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 12
+
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.111.0
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    env_file:
+      - ./infra/litellm/defaults.env.example
+      - path: ./.llm.env
+        # Core-only Compose commands also load this fragment.
+        required: false
+    environment:
+      DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD:?Set LITELLM_DB_PASSWORD}@postgres:5432/litellm
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY}
+    volumes:
+      - ./infra/litellm/config.yaml:/app/config.yaml:ro
+    ports:
+      - "127.0.0.1:28108:4000"
+    networks:
+      - models
+      - core-net
+      - agents-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vllm-embedding:
+        condition: service_healthy
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12

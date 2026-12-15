@@ -1,0 +1,13 @@
+CP1 · 2026-12-15T09:01:50+00:00
+Postgres: /var/run/postgresql:5432 - accepting connections
+Postgres: wal_level=logical; \dx lists vector
+Postgres: 5 application databases, CRM/ERP/serving schemas and CDC replication role
+MinIO: lake, artifacts and langfuse buckets are accessible
+Qdrant: request without key returned HTTP 401; configured key returned HTTP 200
+LiteLLM: /health/liveliness returned HTTP 200
+LiteLLM: invalid bearer key returned HTTP 401
+LiteLLM: created a temporary virtual key with a USD 0.50 budget
+LiteLLM: alias embed returned a 384-dimensional vector
+LiteLLM: /metrics/ contains litellm_* samples
+LiteLLM: embedding request persisted in spend logs at USD 0.00
+Cloud chat pending: requires a DeepSeek or OpenRouter API key in .llm.env.

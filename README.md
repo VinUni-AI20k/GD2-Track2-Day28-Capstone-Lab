@@ -2,7 +2,26 @@
 
 Nhóm 3–6 người dựng lại **toàn bộ** một nền tảng "trợ lý dữ liệu nội bộ" chạy bằng Docker Compose trên laptop, rồi nộp **link repo công khai** lên LMS.
 
-> Repo này **không chứa code chạy được**. Chỉ có đặc tả, pseudo code, hướng dẫn, bộ test chấp nhận (mô tả) và rubric. Compose, Dockerfile, SQL, Python, YAML cấu hình: nhóm tự viết.
+Nhánh `CP1` triển khai phần hạ tầng lõi. Đặc tả, pseudocode và các case chấp nhận bên dưới vẫn là hướng dẫn cho toàn bộ capstone.
+
+## Chạy checkpoint CP1
+
+Mở Docker Desktop. Để kiểm thử chat qua alias `llm`, tạo `.llm.env` trong thư mục repo với quyền `600` và đặt `LLM_API_KEY` của nhà cung cấp bạn dùng. Mặc định LiteLLM gọi DeepSeek API với `LLM_MODEL=deepseek/deepseek-flash`, hiện trỏ đến DeepSeek V4.1 Flash 1214. Nếu dùng key OpenRouter, đặt thêm `LLM_MODEL=openrouter/deepseek/deepseek-v4.1-flash-1214` trong cùng file. Giữ file trên máy.
+
+```bash
+make up
+make verify
+```
+
+`make up` tự sinh bí mật nội bộ trong `.env`, tải mô hình embedding vào `models/` trong lần đầu và chờ các dịch vụ sẵn sàng. `make verify` chạy kiểm tra CP1, tạo một virtual key tạm có ngân sách 0,50 USD, thu hồi key sau khi kiểm tra và ghi kết quả đạt vào `evidence/cp1-core.txt`.
+
+| Dịch vụ | Địa chỉ từ máy |
+|---|---|
+| MinIO S3 / Console | `127.0.0.1:28103` / `127.0.0.1:28104` |
+| Qdrant | `127.0.0.1:28107` |
+| LiteLLM | `127.0.0.1:28108` |
+
+`make up-core` và `make verify-core` kiểm tra Postgres, MinIO và Qdrant. Khi chưa có khóa mô hình chat, dùng `make verify-embedding` sau `make up` để kiểm thử đường embedding nội bộ. Kết quả chạy phần này được lưu tại [evidence/cp1-local.txt](evidence/cp1-local.txt). Dùng `make status` để xem trạng thái và `make stop` để dừng các dịch vụ, giữ nguyên dữ liệu.
 
 ## Bài toán
 
