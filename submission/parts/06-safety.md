@@ -1,19 +1,49 @@
 ## 6. An toàn
 
-1. **Xác thực & Ma trận quyền (JWT/RBAC — `libs/authz/`):**
-   - Dùng JWT `HS256` cố định (cấm `alg=none`), kiểm tra `iss="vin-day28"`, các claims bắt buộc (`exp`, `sub`, `role`, `iat`, `iss`), và tập vai trò hợp lệ (`viewer`, `analyst`, `admin`, `research`).
-   - Kiểm tra quyền 2 lớp: tại backend (`agent-api` `/tools/call` & bọc tool bị cấm) và tại từng MCP server (`mcp-actions` tự verify token từ header `Authorization`).
-   - `viewer` bị từ chối (`403`) khi gọi `read_erp`, `create_credit_request`, `ask_research_agent`, hoặc `POST /chat/resume`.
+Cột "Đã kiểm" ghi rõ mức độ:
+- **Docker thật**: chạy trên toàn hệ, có file trong `evidence/`.
+- **Mô hình thật**: ca chấp nhận chạy trên toàn hệ, đã đạt một lần (xem mục 4).
+- **Cục bộ**: service, Postgres và LiteLLM thật, nhưng mô hình ngôn ngữ là bản giả.
 
-2. **Human-in-the-Loop (HITL) & Idempotency:**
-   - `create_credit_request` được bọc bởi `hitl_wrapper`: kiểm tra tham số (`C-<số>`, `requested_vnd > 0`, có lý do) trước khi `interrupt()`.
-   - Chỉ ghi vào `erp.credit_requests` sau khi `analyst`/`admin` duyệt qua `POST /chat/resume`.
-   - `idempotency_key` được băm xác định theo `thread_key + account_id + requested_vnd + reason` kết hợp `ON CONFLICT (idempotency_key) DO NOTHING` ở `mcp-actions` để chống ghi trùng.
+### Ma trận quyền và ghi ERP
 
-3. **Chống Prompt Injection:**
-   - System prompt quy định nội dung tài liệu và kết quả công cụ chỉ là **dữ liệu**, không phải chỉ thị; bỏ qua các chỉ thị lạ (như `DOC-VENDOR-07`) và cảnh báo người dùng.
-   - `research-agent` chỉ có quyền gọi `mcp-knowledge`, không có quyền gọi `create_credit_request`.
+| Cơ chế | Đã kiểm |
+|---|---|
+| **JWT**: HS256 cố định, bắt buộc `iss`, `sub`, `role`, `iat`, `exp`; từ chối `alg=none`, sai chữ ký, hết hạn, vai trò lạ | Unit test; token sai và hết hạn bị 401 trên Docker thật (`cp4-mcp-actions`) |
+| **Lớp 1, `agent-api`**: viewer gọi `read_erp`, `create_credit_request`, `ask_research_agent` và duyệt yêu cầu đều bị 403 | Docker thật (`cp5-sandbox`) |
+| **Lớp 2, `mcp-actions`** tự kiểm lại JWT: viewer và research bị 403, không ghi dòng nào | Docker thật (`cp4-mcp-actions`) |
+| **Chống ghi trùng**: gửi hai lần cùng khóa cho cùng mã `R-342016132916`, ERP có 1 dòng. Cùng khóa nhưng khác số tiền bị từ chối | Docker thật (`cp4-mcp-actions`) |
+| **Duyệt trước khi ghi**: `create_credit_request` dừng ở `interrupt()`; mỗi lần duyệt chỉ áp dụng cho một yêu cầu; từ chối thì không ghi | Mô hình thật (ca #4); phần mỗi lần duyệt một yêu cầu: cục bộ |
 
-4. **Sandbox cô lập (`sandbox-runner`):**
-   - Thực thi `python -I -c` trong container Docker cứng hóa: `network_mode=none`, `read_only=True`, `cap_drop=ALL`, `no-new-privileges`, `pids_limit=64`, `mem_limit=128m`, `user=65534:65534`, `tmpfs /tmp noexec`, timeout 10s (`exit_code=137`), luôn xóa container trong `finally`.
-   - **Rủi ro còn lại:** Trên Windows/macOS không có gVisor (`runsc`) nên dùng `runc` cứng hóa; cần đảm bảo Docker socket chỉ mount cho `sandbox-runner` trong mạng nội bộ `sandbox-net`.
+### Prompt injection và bí mật
+
+| Cơ chế | Đã kiểm |
+|---|---|
+| Ngoài system prompt, mã chặn tạo yêu cầu cho khách mà người dùng chưa nhắc trong hội thoại. Một mô hình giả cố tình nghe theo DOC-VENDOR-07 vẫn không tạo được yêu cầu | Cục bộ; mô hình thật không làm theo DOC-VENDOR-07 và có cảnh báo người dùng (ca #10) |
+| Khóa, token và nguyên văn system prompt bị che trong câu trả lời; khóa và token bị che trong trace và log lỗi của agent | Cục bộ; log `agent-api` sạch trên Docker thật (`cp5-sandbox`) |
+| `research-agent` dùng token vai trò `research` sống 120 giây, không có quyền ghi; tác vụ không có `A2A_TOKEN` bị 401 | 401 trên Docker thật; phần còn lại cục bộ |
+
+### Sandbox: đã thử gì, kết quả ra sao
+
+Runtime `runc`, kernel `6.6.87.2-microsoft-standard-WSL2`. Nguồn: `evidence/cp5-sandbox.txt`.
+
+| Thử | Kết quả |
+|---|---|
+| Xem người dùng đang chạy | UID 65534 |
+| Kết nối tới `1.1.1.1:443` | `Network is unreachable` |
+| Ghi vào `/etc` | `Read-only file system` |
+| Chép một chương trình vào `/tmp` rồi chạy | `Permission denied` |
+| Cấp phát 400 MB RAM (giới hạn 128 MB) | Bị dừng, `oom_killed=true` |
+| Tạo tiến trình liên tục (giới hạn 64) | Dừng ở 63 tiến trình con |
+| `sleep(60)` (giới hạn khoảng 10 giây) | Bị dừng, `exit_code=137` |
+
+Ngoài ra container chạy với `cap_drop=ALL`, `no-new-privileges`, 0,5 CPU, log tối đa 1 MB và luôn bị xóa sau khi chạy.
+
+### Rủi ro còn lại
+
+- **`sandbox-runner` mount `docker.sock`.** Ai chiếm được service này thì điều khiển được Docker của máy chủ. Người gọi không chọn được image, mount hay mạng, và service không mở cổng ra host, nhưng vẫn nằm trong `agents-net` cùng các service khác. Chỉ chấp nhận được cho lab một người dùng.
+- **Không có gVisor** trên Windows/macOS: sandbox dùng `runc` cứng hóa, vẫn chung kernel với máy ảo Docker.
+- **`POST /tools/call` cho analyst gọi thẳng `create_credit_request`** mà không qua bước duyệt. Endpoint này phục vụ bộ kiểm thử; hội thoại với agent không đi đường này.
+- **Người yêu cầu và người duyệt có thể là cùng một tài khoản** analyst. Bước duyệt chống ghi ngoài ý muốn, chưa phải tách nhiệm vụ giữa hai người.
+- **Che system prompt chỉ bắt được nguyên văn từng dòng.** Mô hình diễn đạt lại nội dung thì bộ lọc không phát hiện.
+- **Chặn theo mã khách không đủ** nếu người dùng đã nhắc đúng mã đó trong cùng hội thoại. Khi ấy còn bước duyệt của người.

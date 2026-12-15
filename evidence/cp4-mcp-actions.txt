@@ -1,0 +1,25 @@
+# cp4-mcp-actions - 2026-12-15T23:41:59+07:00 - host: Linux x86_64
+== Danh sach cong cu
+PASS  tools/list co create_credit_request
+== Quyen kiem tai MCP server
+PASS  viewer bi tu choi 403
+PASS  research bi tu choi 403
+PASS  token het han bi tu choi 401
+PASS  token sai bi tu choi 401
+PASS  cac lan bi tu choi khong ghi gi
+== Idempotent
+lan 1: {"request_id":"R-342016132916","status":"submitted","created":true,"idempotent_replay":false}
+lan 2: {"request_id":"R-342016132916","status":"submitted","created":false,"idempotent_replay":true}
+PASS  lan 1 tao moi
+PASS  lan 2 la replay
+PASS  cung ma yeu cau
+PASS  ERP co dung 1 dong
+== Tham so sai
+PASS  so tien 0 bi tu choi
+PASS  so tien tren 5 ty bi tu choi
+PASS  khoa 7 ky tu bi tu choi
+PASS  khoa 81 ky tu bi tu choi
+PASS  khach khong ton tai bi tu choi
+PASS  cung khoa, khac so tien bi tu choi
+--- tong: 0 loi
+[cp4-mcp-actions] exit 0
