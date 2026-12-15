@@ -62,6 +62,7 @@ services:
     volumes: ["../models:/models:ro"]
     environment:
       HF_HUB_OFFLINE: "1"
+      TOKENIZATION_WORKERS: "2"   # mac dinh = so luong CPU; may nhieu nhan vuot mem_limit va bi OOM lap lai
     mem_limit: 2g
     networks:
       models:

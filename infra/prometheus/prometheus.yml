@@ -29,7 +29,7 @@ scrape_configs:
 
   - job_name: pipeline
     metrics_path: /metrics
-    static_configs: [{targets: ["pipeline:8000"], labels: {service: pipeline}}]
+    static_configs: [{targets: ["pipeline:28116"], labels: {service: pipeline}}]
 
   - job_name: research-agent
     metrics_path: /metrics

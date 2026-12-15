@@ -4,11 +4,11 @@ Chi phí do LiteLLM ghi theo từng virtual key (nguồn: `/key/list`, đo 2026-
 
 | Virtual key | Ngân sách | Đã chi (USD) |
 |---|---|---|
-| agent-api | 1,0 | 0,001128 |
+| agent-api | 1,0 | 0,045157 |
 | research-agent | 0,5 | 0 |
 | pipeline | 0,5 | 0 |
 | mcp-knowledge | 0,5 | 0 |
 
-- Phần chi tiêu lớn nhất đến từ các lần kiểm `cp1-core` và `cp4-knowledge` (mỗi lần 1 câu chat ngắn, ≈ 0,0004–0,0009 USD).
+- Tổng chi tiêu ghi nhận qua LiteLLM đến thời điểm đo: **0,045 USD** (toàn bộ ở key `agent-api`), gồm các lần kiểm `cp1-core`, `cp4-knowledge` và các lượt test chạy qua `agent-api`.
 - **Con số này chưa phải chi phí cả quá trình**: chưa gồm `make test` 3 lần (Hoàng) và các lần chạy `agent-api`/`research-agent` thật. Con số cuối cùng sẽ cập nhật sau CP7 bằng `/key/list` và đối chiếu với trang usage của OpenRouter.
 - Ngân sách mỗi key được LiteLLM thực thi (`max_budget`); vượt ngân sách trả lỗi thay vì chi tiếp.

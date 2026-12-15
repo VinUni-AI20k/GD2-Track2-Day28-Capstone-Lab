@@ -17,7 +17,7 @@ Có 4 recording rule (`day28:chats:total_1h`, `day28:chat_availability:ratio_1h`
 - **Chưa thực hiện:** kịch bản chuẩn của TEAM.md là tắt/bật `pipeline` (cần `pipeline` của Trung Anh). Script `cp6-observability.sh` tự làm: tắt → chờ `ScrapeDown/pipeline` firing → bật → chờ tắt.
 
 ### Prometheus
-10 target đã cấu hình. Tại thời điểm đo 6/10 `up` (litellm, mcp-knowledge, prometheus, qdrant, research-agent, sandbox-runner); 4 target còn lại chờ service của người khác (xem Hạn chế). `litellm` scrape `/metrics/` (299 dòng `litellm_*`), `qdrant` scrape bằng bearer file.
+10 target đã cấu hình. Tại thời điểm đo **8/10 `up`**; 2 target còn lại là `mcp-data` và `pipeline` (Trung Anh, chưa có trên `main`). `litellm` scrape `/metrics/` (299 dòng `litellm_*`), `qdrant` scrape bằng bearer file.
 
 ### Grafana
 - Datasource Prometheus và dashboard `day28` nạp tự động (provisioning, không thao tác tay). Dashboard **13 panel**, sinh từ `infra/grafana/build_dashboard.py`.
@@ -25,4 +25,5 @@ Có 4 recording rule (`day28:chats:total_1h`, `day28:chat_availability:ratio_1h`
 
 ### Trace (Langfuse 3.226.0)
 - LiteLLM gửi trace `litellm-acompletion` mỗi lần gọi `llm` (có độ trễ, chi phí, token): kiểm chứng tăng từ 17 → 21 → 24 → 28 trace trong các lần chạy `cp4-knowledge`.
-- Trace theo `sessionId = <user>:<thread>` và span từng công cụ do `agent-api` của Hoàng sinh ra; **chưa kiểm chứng** vì `agent-api` chưa chạy được ở thời điểm này (script `cp6-observability.sh` sẽ kiểm).
+- - **Chưa đạt:** trace theo `sessionId = <user>:<thread>`. `agent-api` hiện không truyền `session_id` sang LiteLLM (thư viện `langfuse` được khai báo trong `pyproject.toml` nhưng không dùng), nên 52 trace hiện có đều không có `sessionId`. Đã thử từ phía hạ tầng: gửi `metadata: {session_id, trace_user_id, trace_name}` trong yêu cầu chat tới LiteLLM thì Langfuse ghi đúng `sessionId`, `userId`, tên trace. Cần `agent-api` truyền metadata này (đề xuất cho Hoàng).
+- Span công cụ: LiteLLM đã tạo trace riêng cho `call_mcp_tool` và `list_mcp_tools`; gộp chúng vào cùng trace với lượt chat cần `agent-api` truyền thêm mã trace.
