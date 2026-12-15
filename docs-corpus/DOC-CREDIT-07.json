@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-07",
+  "title": "Thu hồi và giảm hạn mức",
+  "category": "credit",
+  "min_role": "analyst",
+  "content": "Hạn mức có thể bị giảm khi khách hàng chuyển sang trạng thái paused, có đơn quá hạn thanh toán trên 60 ngày, hoặc dữ liệu CRM bị phát hiện sai lệch. Việc giảm hạn mức do admin thực hiện trực tiếp trên CRM, không đi qua trợ lý.\n\nMọi thay đổi trên CRM được CDC ghi nhận và phản ánh vào Gold trong vòng 1 đến 2 phút kèm phiên bản Gold mới."
+}

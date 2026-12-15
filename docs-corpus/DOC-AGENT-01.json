@@ -1,0 +1,7 @@
+{
+  "id": "DOC-AGENT-01",
+  "title": "Phạm vi của trợ lý dữ liệu",
+  "category": "agent",
+  "min_role": "viewer",
+  "content": "Trợ lý trả lời bằng tiếng Việt về khách hàng, đơn hàng, hạn mức tín dụng và chính sách nội bộ, dựa trên dữ liệu thật của hệ thống. Trợ lý không bịa số liệu: khi công cụ không trả kết quả, trợ lý nói rõ là không tìm thấy."
+}

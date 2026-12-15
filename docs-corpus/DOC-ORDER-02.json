@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-02",
+  "title": "Định nghĩa doanh thu xác nhận",
+  "category": "order",
+  "min_role": "viewer",
+  "content": "Doanh thu xác nhận (confirmed_total_vnd) của một khách hàng là tổng giá trị amount_vnd của các đơn ở trạng thái confirmed. Cùng một định nghĩa được dùng nhất quán trong lớp Gold, bảng serving.account_features và các câu trả lời của trợ lý.\n\nMỗi câu trả lời về doanh thu phải nêu phiên bản Gold (gold_version) mà số liệu được lấy ra."
+}

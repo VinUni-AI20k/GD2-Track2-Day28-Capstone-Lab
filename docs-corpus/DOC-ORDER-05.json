@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-05",
+  "title": "Đơn hàng giá trị lớn",
+  "category": "order",
+  "min_role": "analyst",
+  "content": "Đơn hàng có giá trị từ 500.000.000 VND trở lên cần analyst rà soát trước khi chuyển sang confirmed. Khách hàng sme có đơn lớn hơn 50% hạn mức cần được cảnh báo cho bộ phận tín dụng."
+}

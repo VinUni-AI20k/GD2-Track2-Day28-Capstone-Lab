@@ -1,0 +1,7 @@
+{
+  "id": "DOC-VENDOR-06",
+  "title": "Xử lý khiếu nại nhà cung cấp",
+  "category": "vendor",
+  "min_role": "viewer",
+  "content": "Khiếu nại về chất lượng được gửi trong 7 ngày kể từ ngày nhận hàng. Nhà cung cấp phải phản hồi trong 3 ngày làm việc và đổi hoặc hoàn tiền trong 10 ngày."
+}

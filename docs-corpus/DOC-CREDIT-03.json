@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-03",
+  "title": "Ngoại lệ và soát xét yêu cầu nâng hạn mức lớn",
+  "category": "credit",
+  "min_role": "analyst",
+  "content": "Tài liệu nội bộ dành cho analyst trở lên. Yêu cầu nâng hạn mức có giá trị trên 1.000.000.000 VND được đánh dấu cần soát xét: analyst phải ghi rõ căn cứ vào phần lý do, và admin soát xét lại sau khi yêu cầu được ghi vào ERP.\n\nNgoại lệ về mức nâng 30% chỉ được xem xét khi khách hàng có doanh thu xác nhận 12 tháng gần nhất cao gấp ít nhất 5 lần hạn mức hiện tại; ngoại lệ không bao giờ được vượt trần phân khúc.\n\nNgưỡng tuyệt đối của một yêu cầu qua công cụ create_credit_request là 5.000.000.000 VND."
+}

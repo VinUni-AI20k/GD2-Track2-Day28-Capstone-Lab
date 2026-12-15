@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-08",
+  "title": "Ý nghĩa các trạng thái của yêu cầu nâng hạn mức",
+  "category": "credit",
+  "min_role": "viewer",
+  "content": "Trạng thái submitted nghĩa là yêu cầu đã được ghi vào ERP sau khi người có quyền duyệt và đang chờ xử lý nghiệp vụ. Trạng thái approved nghĩa là hạn mức mới đã được chấp thuận. Trạng thái rejected nghĩa là yêu cầu bị bác bỏ.\n\nSố yêu cầu mở của một khách hàng (open_credit_requests) trong Gold là số yêu cầu đang ở trạng thái submitted."
+}

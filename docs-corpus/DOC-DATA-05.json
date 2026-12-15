@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-05",
+  "title": "Độ trễ CDC và độ tươi dữ liệu",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Thay đổi trong Postgres thường xuất hiện trong topic Kafka sau vài giây và trong Gold sau 1 đến 2 phút, do Airflow chạy DAG mỗi phút. Độ trễ CDC được đo bằng chỉ số day28_pipeline_cdc_delay_seconds."
+}

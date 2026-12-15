@@ -1,0 +1,7 @@
+{
+  "id": "DOC-AGENT-05",
+  "title": "Agent nghiên cứu (A2A)",
+  "category": "agent",
+  "min_role": "viewer",
+  "content": "Agent nghiên cứu nhận một câu hỏi qua giao thức A2A, tìm tài liệu bằng token vai trò research, tổng hợp câu trả lời tiếng Việt kèm trích dẫn dạng [DOC-...]. Agent nghiên cứu không bao giờ tạo yêu cầu nâng hạn mức."
+}

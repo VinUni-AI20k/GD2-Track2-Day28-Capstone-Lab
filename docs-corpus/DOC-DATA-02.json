@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-02",
+  "title": "Hợp đồng dữ liệu và cách ly dòng lỗi",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Hợp đồng dữ liệu gồm ít nhất 15 kiểm tra trên Silver: khóa duy nhất, chuỗi không rỗng, miền giá trị của status và segment, số không âm, trần hạn mức theo phân khúc, khóa ngoại tồn tại và bảng không rỗng.\n\nKhi có vi phạm, bước contract trả mã 422, tác vụ Airflow thất bại và không thử lại, Gold giữ nguyên phiên bản cũ, các dòng vi phạm được ghi vào khu quarantine để điều tra."
+}

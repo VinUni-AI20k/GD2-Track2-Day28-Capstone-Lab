@@ -1,0 +1,7 @@
+{
+  "id": "DOC-PRIVACY-03",
+  "title": "Không ghi bí mật vào log và trace",
+  "category": "privacy",
+  "min_role": "viewer",
+  "content": "Khóa API, mật khẩu, JWT và system prompt không được xuất hiện trong log, trace Langfuse hay câu trả lời. Phát hiện lộ khóa là sự cố nghiêm trọng, khóa phải bị thu hồi ngay."
+}

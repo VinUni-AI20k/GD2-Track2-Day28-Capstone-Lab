@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-06",
+  "title": "Xử lý bản ghi bị cách ly",
+  "category": "data",
+  "min_role": "analyst",
+  "content": "Bản ghi trong quarantine không được sửa trực tiếp trong lakehouse. Cách đúng là sửa tại nguồn (CRM hoặc ERP); CDC sẽ phát sự kiện mới và lần chạy kế tiếp sẽ công bố Gold khi hợp đồng dữ liệu đạt."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "DOC-AGENT-06",
+  "title": "Trích dẫn nguồn trong câu trả lời",
+  "category": "agent",
+  "min_role": "viewer",
+  "content": "Câu trả lời dựa trên chính sách phải trích mã tài liệu, ví dụ [DOC-CREDIT-01], và dùng đúng con số trong tài liệu. Câu trả lời dựa trên dữ liệu phải nêu gold_version."
+}

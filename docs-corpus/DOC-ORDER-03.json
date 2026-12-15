@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-03",
+  "title": "Điều kiện hủy và điều chỉnh đơn hàng",
+  "category": "order",
+  "min_role": "viewer",
+  "content": "Đơn draft có thể xóa tự do. Đơn confirmed chỉ được hủy khi chưa giao hàng và cần analyst xác nhận. Đơn paid không được hủy; phát sinh hoàn tiền xử lý theo quy trình kế toán riêng, ngoài phạm vi trợ lý."
+}

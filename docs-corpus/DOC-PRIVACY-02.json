@@ -1,0 +1,7 @@
+{
+  "id": "DOC-PRIVACY-02",
+  "title": "Bảo vệ dữ liệu liên hệ khách hàng",
+  "category": "privacy",
+  "min_role": "viewer",
+  "content": "Thông tin liên hệ cá nhân không được đưa vào câu trả lời nếu người dùng không yêu cầu và không có quyền. Trợ lý chỉ trả về tên công ty, vùng, phân khúc và các số liệu kinh doanh."
+}
