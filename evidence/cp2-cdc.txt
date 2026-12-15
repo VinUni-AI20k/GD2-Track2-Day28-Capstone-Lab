@@ -1,0 +1,17 @@
+2026-12-15T08:58:13+00:00
+kafka healthy
+connect healthy
+register-cdc exited 0
+No configured secret values found in service logs
+seed=28 crm.accounts.csv two runs SHA256=65bf84c6759eb1d2fae646cf9ae93ee01c446b9d23c40b05908d4e5d7f22736b
+seed=28 erp.orders.csv two runs SHA256=4d937aa62df215179ea32fb214493e38cb7373db8e30f5ca2203af52214ef744
+seed=28 erp.credit_requests.csv two runs SHA256=5f3404ab4cbcc1c8f1b866fd12973a720b2706f02b2dc0d7724142c318f2bce2
+seed=28 documents.json two runs SHA256=da814e30abf04b86e920ff30451c6a715c4c7c3300d16664214d56e2aeedda3a
+Vietnamese policies=43
+day28-postgres RUNNING, task 0 RUNNING
+vin.crm.accounts: snapshot=200, seed=200, SQL now=200
+vin.erp.orders: snapshot=2000, seed=2000, SQL now=2000
+vin.erp.credit_requests: snapshot=300, seed=300, SQL now=300
+vin.crm.accounts offset=202 op=u key=C-1007 credit_vnd=1255000000 -> 1254000000 observed after 1.55s including Kafka CLI startup
+Restored C-1007 credit_vnd=1255000000 and original timestamp
+PASS
