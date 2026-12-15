@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-01",
+  "title": "Vòng đời đơn hàng",
+  "category": "order",
+  "min_role": "viewer",
+  "content": "Đơn hàng có ba trạng thái: draft (nháp, chưa có hiệu lực), confirmed (đã xác nhận, chờ thanh toán) và paid (đã thanh toán). Chỉ đơn confirmed và paid mới được tính vào doanh thu xác nhận.\n\nĐơn draft không ảnh hưởng đến hạn mức cũng như đánh giá nâng hạn mức."
+}

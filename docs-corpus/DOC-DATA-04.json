@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-04",
+  "title": "Lineage dữ liệu",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Mỗi bước pipeline phát sự kiện OpenLineage START, COMPLETE hoặc FAIL kèm số dòng đầu ra. Công cụ get_lineage trả các sự kiện gần nhất để trả lời câu hỏi dữ liệu đến từ đâu và được tính khi nào."
+}

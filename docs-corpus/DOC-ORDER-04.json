@@ -1,0 +1,7 @@
+{
+  "id": "DOC-ORDER-04",
+  "title": "Chu kỳ thanh toán chuẩn",
+  "category": "order",
+  "min_role": "viewer",
+  "content": "Thời hạn thanh toán chuẩn là 30 ngày kể từ ngày xác nhận đơn. Đơn quá hạn 60 ngày chưa thanh toán làm khách hàng bị xem xét giảm hạn mức (xem DOC-CREDIT-07)."
+}

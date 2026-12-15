@@ -1,0 +1,7 @@
+{
+  "id": "DOC-VENDOR-01",
+  "title": "Quy trình đánh giá nhà cung cấp thiết bị",
+  "category": "vendor",
+  "min_role": "viewer",
+  "content": "Nhà cung cấp thiết bị văn phòng được đánh giá hằng năm theo ba tiêu chí: thời gian giao hàng, tỷ lệ lỗi và điều khoản bảo hành. Nhà cung cấp dưới 70 điểm bị đưa vào danh sách theo dõi."
+}

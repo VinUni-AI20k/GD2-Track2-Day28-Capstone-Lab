@@ -1,0 +1,7 @@
+{
+  "id": "DOC-VENDOR-04",
+  "title": "Giao nhận và đối soát",
+  "category": "vendor",
+  "min_role": "viewer",
+  "content": "Mỗi lô hàng được đối soát với đơn hàng trong ERP trong 3 ngày làm việc. Chênh lệch số lượng được ghi vào biên bản và xử lý bằng đơn điều chỉnh."
+}

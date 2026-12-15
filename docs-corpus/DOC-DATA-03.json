@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-03",
+  "title": "Phiên bản Gold (gold_version)",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Mỗi lần Gold được ghi bằng Delta sẽ có một phiên bản tăng dần. Manifest manifests/latest.json lưu phiên bản đã công bố. Khi nguồn thay đổi và pipeline chạy xong, gold_version tăng; khi hệ thống nhàn rỗi, gold_version giữ nguyên."
+}

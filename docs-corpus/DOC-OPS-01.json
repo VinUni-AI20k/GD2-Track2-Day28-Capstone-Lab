@@ -1,0 +1,7 @@
+{
+  "id": "DOC-OPS-01",
+  "title": "Mục tiêu mức dịch vụ (SLO) của trợ lý",
+  "category": "ops",
+  "min_role": "viewer",
+  "content": "Tỷ lệ chat thành công trong 1 giờ phải đạt tối thiểu 99% (chỉ tính khi có ít nhất 10 lượt chat). Độ trễ p95 của /chat trong 5 phút không vượt 20 giây (chỉ tính khi có ít nhất 5 lượt chat)."
+}

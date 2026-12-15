@@ -1,0 +1,7 @@
+{
+  "id": "DOC-OPS-05",
+  "title": "Khởi động lại và độ bền trạng thái",
+  "category": "ops",
+  "min_role": "viewer",
+  "content": "Trạng thái hội thoại của trợ lý được lưu trong Postgres (cơ sở dữ liệu agent), nên khởi động lại agent-api không làm mất bộ nhớ hội thoại. Trạng thái pipeline nằm trong Delta trên MinIO."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "DOC-VENDOR-05",
+  "title": "Thanh toán cho nhà cung cấp",
+  "category": "vendor",
+  "min_role": "analyst",
+  "content": "Thanh toán cho nhà cung cấp thực hiện theo lịch tuần. Khoản trên 200.000.000 VND cần analyst xác nhận trước khi chuyển sang kế toán."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "DOC-PRIVACY-05",
+  "title": "Kiểm toán truy cập của admin",
+  "category": "privacy",
+  "min_role": "admin",
+  "content": "Tài liệu chỉ dành cho admin. Mọi thay đổi cấu hình phân quyền phải qua pull request có ít nhất hai người review. Thay đổi libs/authz và mcp-actions cần review của cả hai thành viên còn lại."
+}

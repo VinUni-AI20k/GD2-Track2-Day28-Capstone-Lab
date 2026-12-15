@@ -1,0 +1,7 @@
+{
+  "id": "DOC-OPS-02",
+  "title": "Cảnh báo PipelineStalled",
+  "category": "ops",
+  "min_role": "viewer",
+  "content": "PipelineStalled kích hoạt khi bước bronze không có lần chạy thành công nào trong 15 phút, nghĩa là nhịp tim của Airflow đã dừng. Cảnh báo không dùng thời gian từ lần publish cuối vì Gold chỉ đổi khi nguồn đổi.\n\nKhi gặp cảnh báo, kiểm tra container pipeline và scheduler Airflow trước."
+}

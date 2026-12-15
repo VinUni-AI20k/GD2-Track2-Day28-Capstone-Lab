@@ -1,0 +1,7 @@
+{
+  "id": "DOC-OPS-03",
+  "title": "Cổng dịch vụ và truy cập",
+  "category": "ops",
+  "min_role": "viewer",
+  "content": "Mọi cổng chỉ bind vào 127.0.0.1, dải 28101 đến 28116. Không dịch vụ nào được mở cổng ra mạng ngoài."
+}

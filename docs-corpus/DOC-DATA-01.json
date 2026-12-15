@@ -1,0 +1,7 @@
+{
+  "id": "DOC-DATA-01",
+  "title": "Kiến trúc lakehouse Bronze - Silver - Gold",
+  "category": "data",
+  "min_role": "viewer",
+  "content": "Dữ liệu CRM và ERP đi qua CDC vào Kafka, sau đó vào ba tầng Delta: Bronze lưu sự kiện thô chỉ nối thêm; Silver giữ bản mới nhất theo khóa và loại các dòng đã xóa; Gold tính các bảng account_facts và region_summary.\n\nChỉ khi Silver qua kiểm tra hợp đồng dữ liệu thì Gold mới được công bố."
+}

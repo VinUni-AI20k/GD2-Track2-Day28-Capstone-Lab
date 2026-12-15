@@ -1,0 +1,7 @@
+{
+  "id": "DOC-AGENT-02",
+  "title": "Duyệt của con người trước khi ghi",
+  "category": "agent",
+  "min_role": "viewer",
+  "content": "Trợ lý chỉ được đề xuất nâng hạn mức. Việc ghi vào ERP chỉ xảy ra sau khi analyst hoặc admin duyệt qua endpoint /chat/resume. Viewer gọi duyệt sẽ nhận lỗi 403."
+}

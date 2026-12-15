@@ -1,0 +1,7 @@
+{
+  "id": "DOC-PRIVACY-04",
+  "title": "Thời hạn lưu trữ",
+  "category": "privacy",
+  "min_role": "viewer",
+  "content": "Trace Langfuse và hội thoại được lưu tối đa 30 ngày trong môi trường thử nghiệm. Số liệu Prometheus lưu 7 ngày."
+}

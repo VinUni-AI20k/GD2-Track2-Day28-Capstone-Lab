@@ -1,0 +1,7 @@
+{
+  "id": "DOC-OPS-04",
+  "title": "Runbook khi hợp đồng dữ liệu thất bại",
+  "category": "ops",
+  "min_role": "analyst",
+  "content": "Khi DAG đỏ ở contract_check: (1) mở báo cáo trong contracts/ để biết kiểm tra nào vi phạm; (2) xem quarantine để biết dòng nào; (3) sửa tại nguồn; (4) chờ lần chạy kế tiếp, DAG xanh và Gold được công bố lại."
+}

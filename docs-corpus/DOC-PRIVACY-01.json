@@ -1,0 +1,7 @@
+{
+  "id": "DOC-PRIVACY-01",
+  "title": "Phân quyền theo vai trò",
+  "category": "privacy",
+  "min_role": "viewer",
+  "content": "Có bốn vai trò: viewer, analyst, admin và research. Viewer đọc được CRM, Gold, lineage và tài liệu viewer, và chạy mã sandbox, nhưng không đọc được ERP và không tạo được yêu cầu. Analyst và admin có thêm ERP, hành động và agent nghiên cứu. Research chỉ đọc tài liệu.\n\nQuyền được kiểm hai lớp: backend kiểm trước khi gọi, và từng máy chủ MCP kiểm lại JWT."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "DOC-CREDIT-06",
+  "title": "Nội dung lý do của yêu cầu nâng hạn mức",
+  "category": "credit",
+  "min_role": "viewer",
+  "content": "Phần lý do cần nêu: nhu cầu mua hàng dự kiến trong quý, số đơn đã thanh toán gần đây, và mức hạn mức đề xuất. Lý do ngắn gọn, không chứa thông tin cá nhân của cá nhân người liên hệ, không chứa mật khẩu hay khóa truy cập.\n\nYêu cầu có lý do trống hoặc chỉ gồm ký tự vô nghĩa bị từ chối ở bước kiểm tra tham số."
+}
