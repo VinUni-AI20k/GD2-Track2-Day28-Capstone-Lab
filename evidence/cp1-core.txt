@@ -1,4 +1,4 @@
-# cp1-core - 2026-12-15T21:00:48+07:00 - host: Linux x86_64
+# cp1-core - 2026-12-15T23:29:52+07:00 - host: Linux x86_64
 == Qdrant
 PASS  thieu api-key bi tu choi (HTTP 401)
 PASS  co api-key -> 200
@@ -9,14 +9,14 @@ PASS  virtual key agent thay alias: embed,llm
 == Chat qua alias llm
 PASS  llm tra loi: # OK
 
-Đây là một từ tiếng Anh �
+(Đây là từ tiếng Anh đư�
 == Embedding
 PASS  embed tra vector 384 chieu
 == Spend (LiteLLM ghi theo lo ~1 phut, cho toi 120s)
-PASS  spend cua key agent > 0 (0.000907 USD, ngan sach co gioi han)
+PASS  spend cua key agent > 0 (0.04521599999999999 USD, ngan sach co gioi han)
 PASS  co dong spend log cho model embed (chi phi 0)
 PASS  key agent co ngan sach max_budget=1.0
 == Metrics
-PASS  /metrics/ co 299 dong litellm_*
+PASS  /metrics/ co 691 dong litellm_*
 --- tong: 0 loi
 [cp1-core] exit 0

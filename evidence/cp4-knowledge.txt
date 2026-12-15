@@ -1,4 +1,4 @@
-# cp4-knowledge - 2026-12-15T22:12:32+07:00 - host: Linux x86_64
+# cp4-knowledge - 2026-12-15T23:24:37+07:00 - host: Linux x86_64
 == Corpus trong Qdrant
 PASS  collection docs co 48 diem (>= 40 tai lieu)
 == mcp-knowledge truc tiep
@@ -17,6 +17,6 @@ PASS  qua LiteLLM: viewer found=false, analyst found=true
 PASS  key research khong thay cong cu mcp_actions
 == Langfuse
 PASS  Langfuse /api/public/health
-PASS  LiteLLM sinh trace moi trong Langfuse (31 -> 35)
+PASS  LiteLLM sinh trace moi trong Langfuse (59 -> 63)
 --- tong: 0 loi
 [cp4-knowledge] exit 0
