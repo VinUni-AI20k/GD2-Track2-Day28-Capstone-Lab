@@ -1,0 +1,171 @@
+# Confirmed orders include both confirmed and paid (H2). PR4 adds document checks separately.
+id: day28.crm-erp
+version: 1.0.0
+datasets:
+- name: accounts
+  checks:
+  - name: accounts_unique_id
+    description: IDs are unique
+    sql: SELECT count(*) FROM (SELECT id FROM accounts GROUP BY id HAVING count(*)
+      > 1) violations
+    keys_sql: SELECT id FROM accounts GROUP BY id HAVING count(*) > 1 LIMIT 20
+  - name: accounts_required_strings
+    description: All strings are present and non-blank
+    sql: SELECT count(*) FROM (SELECT id FROM accounts WHERE id IS NULL OR trim(id)
+      = '' OR display_name IS NULL OR trim(display_name) = '' OR region IS NULL OR
+      trim(region) = '' OR segment IS NULL OR trim(segment) = '' OR status IS NULL
+      OR trim(status) = '') violations
+    keys_sql: SELECT id FROM accounts WHERE id IS NULL OR trim(id) = '' OR display_name
+      IS NULL OR trim(display_name) = '' OR region IS NULL OR trim(region) = '' OR
+      segment IS NULL OR trim(segment) = '' OR status IS NULL OR trim(status) = ''
+      LIMIT 20
+  - name: accounts_id_format
+    description: Source ID has the expected prefix and numeric suffix
+    sql: SELECT count(*) FROM (SELECT id FROM accounts WHERE id IS NULL OR NOT regexp_full_match(id,
+      'C-[0-9]+')) violations
+    keys_sql: SELECT id FROM accounts WHERE id IS NULL OR NOT regexp_full_match(id,
+      'C-[0-9]+') LIMIT 20
+  - name: accounts_updated_at
+    description: Timestamp is present and parseable
+    sql: SELECT count(*) FROM (SELECT id FROM accounts WHERE updated_at IS NULL) violations
+    keys_sql: SELECT id FROM accounts WHERE updated_at IS NULL LIMIT 20
+  - name: accounts_non_empty
+    description: Dataset contains at least one row
+    sql: SELECT count(*) FROM (SELECT '(empty)' AS id WHERE NOT EXISTS (SELECT 1 FROM
+      accounts)) violations
+    keys_sql: SELECT '(empty)' AS id WHERE NOT EXISTS (SELECT 1 FROM accounts) LIMIT
+      20
+  - name: accounts_status
+    description: Status belongs to its domain
+    sql: SELECT count(*) FROM (SELECT id FROM accounts WHERE status IS NULL OR status
+      NOT IN ('active','paused','pending')) violations
+    keys_sql: SELECT id FROM accounts WHERE status IS NULL OR status NOT IN ('active','paused','pending')
+      LIMIT 20
+  - name: accounts_amount
+    description: Amount is parseable and positive for requests, non-negative otherwise
+    sql: SELECT count(*) FROM (SELECT id FROM accounts WHERE credit_vnd IS NULL OR
+      credit_vnd < 0) violations
+    keys_sql: SELECT id FROM accounts WHERE credit_vnd IS NULL OR credit_vnd < 0 LIMIT
+      20
+  - name: accounts_segment
+    description: Segment belongs to its domain
+    sql: SELECT count(*) FROM (SELECT id FROM accounts WHERE segment IS NULL OR segment
+      NOT IN ('sme','mid','enterprise')) violations
+    keys_sql: SELECT id FROM accounts WHERE segment IS NULL OR segment NOT IN ('sme','mid','enterprise')
+      LIMIT 20
+  - name: accounts_credit_cap
+    description: Credit does not exceed its segment cap
+    sql: SELECT count(*) FROM (SELECT id FROM accounts WHERE credit_vnd > CASE segment
+      WHEN 'sme' THEN 400000000 WHEN 'mid' THEN 2000000000 WHEN 'enterprise' THEN
+      10000000000 END) violations
+    keys_sql: SELECT id FROM accounts WHERE credit_vnd > CASE segment WHEN 'sme' THEN
+      400000000 WHEN 'mid' THEN 2000000000 WHEN 'enterprise' THEN 10000000000 END
+      LIMIT 20
+- name: orders
+  checks:
+  - name: orders_unique_id
+    description: IDs are unique
+    sql: SELECT count(*) FROM (SELECT id FROM orders GROUP BY id HAVING count(*) >
+      1) violations
+    keys_sql: SELECT id FROM orders GROUP BY id HAVING count(*) > 1 LIMIT 20
+  - name: orders_required_strings
+    description: All strings are present and non-blank
+    sql: SELECT count(*) FROM (SELECT id FROM orders WHERE id IS NULL OR trim(id)
+      = '' OR account_id IS NULL OR trim(account_id) = '' OR status IS NULL OR trim(status)
+      = '') violations
+    keys_sql: SELECT id FROM orders WHERE id IS NULL OR trim(id) = '' OR account_id
+      IS NULL OR trim(account_id) = '' OR status IS NULL OR trim(status) = '' LIMIT
+      20
+  - name: orders_id_format
+    description: Source ID has the expected prefix and numeric suffix
+    sql: SELECT count(*) FROM (SELECT id FROM orders WHERE id IS NULL OR NOT regexp_full_match(id,
+      'O-[0-9]+')) violations
+    keys_sql: SELECT id FROM orders WHERE id IS NULL OR NOT regexp_full_match(id,
+      'O-[0-9]+') LIMIT 20
+  - name: orders_updated_at
+    description: Timestamp is present and parseable
+    sql: SELECT count(*) FROM (SELECT id FROM orders WHERE updated_at IS NULL) violations
+    keys_sql: SELECT id FROM orders WHERE updated_at IS NULL LIMIT 20
+  - name: orders_non_empty
+    description: Dataset contains at least one row
+    sql: SELECT count(*) FROM (SELECT '(empty)' AS id WHERE NOT EXISTS (SELECT 1 FROM
+      orders)) violations
+    keys_sql: SELECT '(empty)' AS id WHERE NOT EXISTS (SELECT 1 FROM orders) LIMIT
+      20
+  - name: orders_status
+    description: Status belongs to its domain
+    sql: SELECT count(*) FROM (SELECT id FROM orders WHERE status IS NULL OR status
+      NOT IN ('draft','confirmed','paid')) violations
+    keys_sql: SELECT id FROM orders WHERE status IS NULL OR status NOT IN ('draft','confirmed','paid')
+      LIMIT 20
+  - name: orders_amount
+    description: Amount is parseable and positive for requests, non-negative otherwise
+    sql: SELECT count(*) FROM (SELECT id FROM orders WHERE amount_vnd IS NULL OR amount_vnd
+      < 0) violations
+    keys_sql: SELECT id FROM orders WHERE amount_vnd IS NULL OR amount_vnd < 0 LIMIT
+      20
+  - name: orders_account_fk
+    description: Parent account exists
+    sql: SELECT count(*) FROM (SELECT t.id FROM orders t LEFT JOIN accounts a ON t.account_id=a.id
+      WHERE a.id IS NULL) violations
+    keys_sql: SELECT t.id FROM orders t LEFT JOIN accounts a ON t.account_id=a.id
+      WHERE a.id IS NULL LIMIT 20
+- name: credit_requests
+  checks:
+  - name: credit_requests_unique_id
+    description: IDs are unique
+    sql: SELECT count(*) FROM (SELECT id FROM credit_requests GROUP BY id HAVING count(*)
+      > 1) violations
+    keys_sql: SELECT id FROM credit_requests GROUP BY id HAVING count(*) > 1 LIMIT
+      20
+  - name: credit_requests_required_strings
+    description: All strings are present and non-blank
+    sql: SELECT count(*) FROM (SELECT id FROM credit_requests WHERE id IS NULL OR
+      trim(id) = '' OR account_id IS NULL OR trim(account_id) = '' OR reason IS NULL
+      OR trim(reason) = '' OR status IS NULL OR trim(status) = '' OR idempotency_key
+      IS NULL OR trim(idempotency_key) = '') violations
+    keys_sql: SELECT id FROM credit_requests WHERE id IS NULL OR trim(id) = '' OR
+      account_id IS NULL OR trim(account_id) = '' OR reason IS NULL OR trim(reason)
+      = '' OR status IS NULL OR trim(status) = '' OR idempotency_key IS NULL OR trim(idempotency_key)
+      = '' LIMIT 20
+  - name: credit_requests_id_format
+    description: Source ID has the expected prefix and numeric suffix
+    sql: SELECT count(*) FROM (SELECT id FROM credit_requests WHERE id IS NULL OR
+      NOT regexp_full_match(id, 'R-[0-9]+')) violations
+    keys_sql: SELECT id FROM credit_requests WHERE id IS NULL OR NOT regexp_full_match(id,
+      'R-[0-9]+') LIMIT 20
+  - name: credit_requests_updated_at
+    description: Timestamp is present and parseable
+    sql: SELECT count(*) FROM (SELECT id FROM credit_requests WHERE updated_at IS
+      NULL) violations
+    keys_sql: SELECT id FROM credit_requests WHERE updated_at IS NULL LIMIT 20
+  - name: credit_requests_non_empty
+    description: Dataset contains at least one row
+    sql: SELECT count(*) FROM (SELECT '(empty)' AS id WHERE NOT EXISTS (SELECT 1 FROM
+      credit_requests)) violations
+    keys_sql: SELECT '(empty)' AS id WHERE NOT EXISTS (SELECT 1 FROM credit_requests)
+      LIMIT 20
+  - name: credit_requests_status
+    description: Status belongs to its domain
+    sql: SELECT count(*) FROM (SELECT id FROM credit_requests WHERE status IS NULL
+      OR status NOT IN ('submitted','approved','rejected')) violations
+    keys_sql: SELECT id FROM credit_requests WHERE status IS NULL OR status NOT IN
+      ('submitted','approved','rejected') LIMIT 20
+  - name: credit_requests_amount
+    description: Amount is parseable and positive for requests, non-negative otherwise
+    sql: SELECT count(*) FROM (SELECT id FROM credit_requests WHERE requested_vnd
+      IS NULL OR requested_vnd <= 0) violations
+    keys_sql: SELECT id FROM credit_requests WHERE requested_vnd IS NULL OR requested_vnd
+      <= 0 LIMIT 20
+  - name: credit_requests_account_fk
+    description: Parent account exists
+    sql: SELECT count(*) FROM (SELECT t.id FROM credit_requests t LEFT JOIN accounts
+      a ON t.account_id=a.id WHERE a.id IS NULL) violations
+    keys_sql: SELECT t.id FROM credit_requests t LEFT JOIN accounts a ON t.account_id=a.id
+      WHERE a.id IS NULL LIMIT 20
+  - name: credit_requests_unique_idempotency_key
+    description: Idempotency keys are unique
+    sql: SELECT count(*) FROM (SELECT min(id) AS id FROM credit_requests GROUP BY
+      idempotency_key HAVING count(*) > 1) violations
+    keys_sql: SELECT min(id) AS id FROM credit_requests GROUP BY idempotency_key HAVING
+      count(*) > 1 LIMIT 20

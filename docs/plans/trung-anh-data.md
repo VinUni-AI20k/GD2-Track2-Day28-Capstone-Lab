@@ -53,10 +53,10 @@ Xong khi: connector `RUNNING`, số dòng snapshot ở 3 topic bằng số dòng
 
 ### PR 3 · Pipeline CRM/ERP
 
-- [ ] `services/pipeline/`: 5 bước `bronze → silver → contract → gold → publish`, các API đọc trong API-SPEC, `/metrics`, bearer `PIPELINE_TOKEN`.
-- [ ] `contracts/*.yaml`: khoảng 18 kiểm tra CRM/ERP, cộng khoảng 5 kiểm tra tài liệu ở PR 4 (yêu cầu tối thiểu 15).
-- [ ] `dags/`: DAG mỗi phút, `max_active_runs=1`, `retries=2`, gặp 422 thì fail ngay không retry.
-- [ ] Lineage START/COMPLETE/FAIL có `rowCount`.
+- [x] `services/pipeline/`: 5 bước `bronze → silver → contract → gold → publish`, các API đọc trong API-SPEC, `/metrics`, bearer `PIPELINE_TOKEN`.
+- [x] `contracts/*.yaml`: 26 kiểm tra CRM/ERP, cộng khoảng 5 kiểm tra tài liệu ở PR 4 (yêu cầu tối thiểu 15).
+- [x] `dags/`: DAG mỗi phút, `max_active_runs=1`, `retries=2`, gặp 422 thì fail ngay không retry.
+- [x] Lineage START/COMPLETE/FAIL có `rowCount`.
 
 Các điểm dễ sai, xử lý ngay từ thiết kế:
 
@@ -67,7 +67,7 @@ Các điểm dễ sai, xử lý ngay từ thiết kế:
 | Replay làm `gold_version` tăng dù dữ liệu không đổi | Chỉ ghi Silver/Gold khi nội dung khác |
 | API trả Gold chưa công bố | `/facts` và `/gold/region_summary` đọc đúng phiên bản trong manifest |
 | Khách đã xóa vẫn còn trong `serving.account_features` | `publish` xóa cả dòng không còn trong Gold, cùng transaction với upsert |
-| Đọc được sự kiện xóa khách nhưng chưa có sự kiện xóa đơn, vi phạm khóa ngoại giả | Bronze đọc tới khi cả 3 topic yên trong khoảng ngắn. Nếu vẫn lọt, lượt sau tự xanh |
+| Đọc được sự kiện xóa khách nhưng chưa có sự kiện xóa đơn, vi phạm khóa ngoại giả | Bronze đọc tới khi cả 3 topic yên 2 giây, tối đa 20 giây để nguồn ghi liên tục không làm Gold kẹt. Nếu vẫn lọt, lượt sau tự xanh |
 
 Xong khi đủ 5 tình huống CP3: sửa nguồn làm tăng `gold_version`; vượt trần thì chặn và có quarantine, Gold giữ nguyên, sửa lại thì công bố; xóa khách thì mất khỏi Gold; chạy lại bronze 2 lần không thêm dòng; mỗi bước có lineage.
 

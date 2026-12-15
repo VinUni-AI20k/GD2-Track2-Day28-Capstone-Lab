@@ -1,0 +1,22 @@
+# Diễn tập lỗi CP3: nguồn ghi liên tục và SIGKILL pipeline, DAG Airflow chạy mỗi phút
+# Kết thúc trước 2026-12-15 20:31:25 +0700
+# Máy: macOS arm64, Docker VM 3,8 GiB. Giới hạn RAM hạ thấp: pipeline 600m, airflow 900m, airflow-scheduler 900m, connect 900m, kafka 768m, postgres 512m, minio 400m.
+# Ca B kill ngay sau khi bước tương ứng trả lời xong; crash bên trong bước được kiểm bằng unit test (test_crash_recovery_at_durable_boundaries).
+== Drill A: source writes every 0.3 s for 180 s (customer C-1006)
+bronze_rows=2511 duplicates=0 bronze_v=5 published_bronze_v=5 gold_v=4 credit=4150000000
+t=55s writer_alive=yes bronze_rows=2511 duplicates=0 bronze_v=5 published_bronze_v=5 gold_v=4 credit=4150000000
+t=110s writer_alive=yes bronze_rows=2758 duplicates=0 bronze_v=6 published_bronze_v=6 gold_v=5 credit=1000247
+t=165s writer_alive=yes bronze_rows=2951 duplicates=0 bronze_v=7 published_bronze_v=7 gold_v=6 credit=1000440
+writer exit 0
+== Drill B: SIGKILL pipeline while the DAG is running, 4 times
+killed after step=bronze (waited 17 polls)
+recovered=yes after ~16s bronze_rows=3112 duplicates=0 bronze_v=8 published_bronze_v=8 gold_v=7 credit=2000001
+killed after step=silver (waited 34 polls)
+recovered=yes after ~12s bronze_rows=3113 duplicates=0 bronze_v=9 published_bronze_v=9 gold_v=8 credit=2000002
+killed after step=contract (waited 66 polls)
+recovered=yes after ~12s bronze_rows=3114 duplicates=0 bronze_v=10 published_bronze_v=10 gold_v=9 credit=2000003
+killed after step=gold (waited 77 polls)
+recovered=yes after ~12s bronze_rows=3115 duplicates=0 bronze_v=11 published_bronze_v=11 gold_v=10 credit=2000004
+== DAG runs
+failed 1
+success 13
