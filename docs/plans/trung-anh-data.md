@@ -43,11 +43,11 @@ Xong khi: init chạy sạch trên volume rỗng, thử quyền `agent_app` đú
 
 ### PR 2 · CP1–CP2
 
-- [ ] `compose/data.yaml`: postgres, minio, kafka, connect, và các job chạy một lần (tạo 3 bucket, `register-cdc`, `seed-data`). Mỗi service có healthcheck và `mem_limit`; chỉ publish cổng có trong SERVICES, bind `127.0.0.1`.
-- [ ] Topic `vin.<schema>.<table>` có 1 partition, để offset cho đúng thứ tự sự kiện.
-- [ ] Postgres dùng `infra/postgres/healthcheck.sh`, không dùng `pg_isready` trần: init hỏng rồi restart thì server vẫn chạy nhưng thiếu role.
-- [ ] `register-cdc` đặt `publication.autocreate.mode=disabled` và dùng PUT config để chạy lại không lỗi.
-- [ ] `scripts/verify/cp1-postgres-minio.sh` và script kiểm CP2.
+- [x] `compose/data.yaml`: postgres, minio, kafka, connect, và các job chạy một lần (tạo 3 bucket, `register-cdc`, `seed-data`). Mỗi service có healthcheck và `mem_limit`; chỉ publish cổng có trong SERVICES, bind `127.0.0.1`.
+- [x] Topic `vin.<schema>.<table>` có 1 partition, để offset cho đúng thứ tự sự kiện.
+- [x] Postgres dùng `infra/postgres/healthcheck.sh`, không dùng `pg_isready` trần: init hỏng rồi restart thì server vẫn chạy nhưng thiếu role.
+- [x] `register-cdc` đặt `publication.autocreate.mode=disabled` và dùng PUT config để chạy lại không lỗi.
+- [x] `scripts/verify/cp1-postgres-minio.sh` và script kiểm CP2.
 
 Xong khi: connector `RUNNING`, số dòng snapshot ở 3 topic bằng số dòng nguồn, sửa `credit_vnd` thấy sự kiện sau vài giây, chạy lại không nạp trùng.
 

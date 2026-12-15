@@ -1,0 +1,25 @@
+# bash scripts/verify/cp2-cdc.sh
+# Chạy lúc 2026-12-15 17:27:59 +0700, volume trống
+# Máy: macOS arm64, Docker VM 3,8 GiB. Giới hạn RAM hạ thấp: postgres 512m, minio 400m, kafka 768m, connect 900m.
+PASS generator: equal seed gives equal bytes; another seed differs (seed image)
+PASS source counts >= 200 / 2000 / 300
+PASS connector and its task RUNNING
+PASS slot day28_cdc active with reserved/extended WAL
+PASS idle slot acknowledges WAL from airflow within 90s, without source writes
+PASS vin.crm.accounts: exactly one partition
+PASS vin.crm.accounts: latest non-deleted content equals SQL (except updated_at)
+PASS vin.erp.orders: exactly one partition
+PASS vin.erp.orders: latest non-deleted content equals SQL (except updated_at)
+PASS vin.erp.credit_requests: exactly one partition
+PASS vin.erp.credit_requests: latest non-deleted content equals SQL (except updated_at)
+PASS LIVE insert: temporary key and op=c within 15s
+PASS LIVE update: temporary key, op=u and new credit within 15s
+PASS LIVE delete: temporary key and op=d within 15s
+PASS LIVE delete: no tombstone through subsequent event
+PASS rerun seed-data and register-cdc: source counts unchanged
+PASS rerun: connector and task RUNNING
+PASS GET connector config retains provider reference and no CDC password
+PASS connect/register-cdc logs contain no CDC password
+PASS vin.crm.accounts: content still equals SQL after LIVE changes
+PASS vin.erp.orders: content still equals SQL after LIVE changes
+PASS vin.erp.credit_requests: content still equals SQL after LIVE changes
