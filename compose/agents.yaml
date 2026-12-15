@@ -1,0 +1,99 @@
+services:
+  mcp-actions:
+    build:
+      context: ..
+      dockerfile: services/mcp-actions/Dockerfile
+    ports:
+      - "127.0.0.1:28114:28114"
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      PG_DSN: ${AGENT_APP_PG_DSN}
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:28114/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - core-net
+      - agents-net
+    profiles: ["agents", "all"]
+
+  sandbox-runner:
+    build:
+      context: ..
+      dockerfile: services/sandbox-runner/Dockerfile
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN}
+      SANDBOX_IMAGE: ${SANDBOX_IMAGE:-python:3.12-slim}
+      SANDBOX_TIMEOUT: ${SANDBOX_TIMEOUT:-10}
+      SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-}
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agents-net
+      - sandbox-net
+    profiles: ["agents", "all"]
+
+  research-agent:
+    build:
+      context: ..
+      dockerfile: services/research-agent/Dockerfile
+    ports:
+      - "127.0.0.1:28111:28111"
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      A2A_TOKEN: ${A2A_TOKEN}
+      LITELLM_BASE_URL: http://litellm:4000
+      RESEARCH_LITELLM_KEY: ${RESEARCH_LITELLM_KEY}
+      RESEARCH_AGENT_URL: http://research-agent:28111
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:28111/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agents-net
+    profiles: ["agents", "all"]
+
+  agent-api:
+    build:
+      context: ..
+      dockerfile: services/agent-api/Dockerfile
+    ports:
+      - "127.0.0.1:28101:28101"
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD}
+      AGENT_STATE_PG_DSN: ${AGENT_STATE_PG_DSN}
+      LITELLM_BASE_URL: http://litellm:4000
+      AGENT_LITELLM_KEY: ${AGENT_LITELLM_KEY}
+      SANDBOX_URL: http://sandbox-runner:8000
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN}
+      RESEARCH_AGENT_URL: http://research-agent:28111
+      A2A_TOKEN: ${A2A_TOKEN}
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:28101/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      mcp-actions:
+        condition: service_healthy
+      sandbox-runner:
+        condition: service_healthy
+      research-agent:
+        condition: service_healthy
+    networks:
+      - core-net
+      - agents-net
+    profiles: ["agents", "all"]

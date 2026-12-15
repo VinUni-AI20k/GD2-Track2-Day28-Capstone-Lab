@@ -22,3 +22,4 @@ __pycache__/
 .env
 .llm.env
 data-gen/out/
+/libs/authz/authz.egg-info
