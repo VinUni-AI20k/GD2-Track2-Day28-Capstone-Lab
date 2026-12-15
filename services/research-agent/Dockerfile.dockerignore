@@ -1,0 +1,9 @@
+**
+!shared/
+!shared/*.py
+!services/
+!services/research-agent/
+!services/research-agent/requirements.txt
+!services/research-agent/research_agent/
+!services/research-agent/research_agent/*.py
+**/__pycache__

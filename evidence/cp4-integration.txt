@@ -1,0 +1,31 @@
+﻿60 passed, 1 warning in 4.40s
+2026-12-15T13:04:25.186690+00:00 LiteLLM MCP / agent virtual key
+tools/list: ['mcp_actions-create_credit_request', 'mcp_data-describe_dataset', 'mcp_data-get_lineage', 'mcp_data-query_gold', 'mcp_data-read_crm', 'mcp_data-read_erp', 'mcp_knowledge-get_document', 'mcp_knowledge-search_documents']
+PASS role cache: analyst 8, viewer 6
+PASS analyst read_crm
+PASS analyst read_erp
+PASS analyst search_documents
+PASS local viewer denied ERP
+PASS forwarded viewer denied read_erp
+PASS forwarded viewer denied create_credit_request
+PASS research key sees only two Knowledge tools
+PASS API login, /tools/call viewer
+PASS API login, /tools/call analyst
+2026-12-15T13:04:37.507167+00:00 CP4 MCP Data / live
+PASS tools/list ['describe_dataset', 'get_lineage', 'query_gold', 'read_crm', 'read_erp']
+PASS read_crm C-1002 credit_vnd 1102000000
+PASS read_erp orders rows checked 12
+PASS read_erp credit_requests rows checked 1
+PASS viewer denied read_erp (MCP error 403)
+PASS describe_dataset 10 tables
+PASS query_gold account_facts gold_version 5 confirmed_total_vnd 2898000000
+PASS query_gold region_summary 8 regions
+PASS get_lineage 3 events, gold_version 5
+2026-12-15T13:04:39.733796+00:00 CP4 MCP Knowledge / live
+PASS tools/list, missing JWT rejected
+PASS viewer get_document x3, search category vendor hits 6
+PASS research get_document x3, search category vendor hits 6
+PASS analyst get_document x3, search category vendor hits 7
+PASS admin get_document x3, search category credit hits 10
+PASS credit policy top-1 DOC-CREDIT-01 score 0.6185
+PASS invalid top_k rejected

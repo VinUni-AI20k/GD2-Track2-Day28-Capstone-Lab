@@ -38,6 +38,29 @@ x-airflow: &airflow
   restart: unless-stopped
 
 services:
+  research-agent:
+    profiles: ["agents"]
+    build:
+      context: .
+      dockerfile: services/research-agent/Dockerfile
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      A2A_TOKEN: ${A2A_TOKEN}
+      RESEARCH_LLM_KEY: ${RESEARCH_LLM_KEY}
+      LITELLM_URL: http://litellm:4000
+    networks: [agents-net]
+    ports:
+      - "127.0.0.1:28111:8000"
+    mem_limit: 384m
+    depends_on:
+      mcp-knowledge:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   mcp-actions:
     profiles: ["agents"]
     build:

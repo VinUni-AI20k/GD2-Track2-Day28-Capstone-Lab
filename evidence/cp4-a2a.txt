@@ -1,0 +1,7 @@
+﻿2026-12-15T13:03:24.701919+00:00 CP4 A2A
+PASS public agent card and mandatory bearer for POST
+PASS empty question ends in failed with message
+PASS viewer denied A2A
+PASS analyst -> A2A completed, artifacts answer/sources ['DOC-CREDIT-02']
+PASS segment caps: 400 million / 2 billion / 10 billion VND
+PASS A2A completed and failed metrics
