@@ -1,0 +1,7 @@
+name: vin-day28
+
+networks:
+  core-net:
+  agents-net:
+  models:
+    internal: true
