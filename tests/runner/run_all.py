@@ -6,10 +6,15 @@ import sys
 import traceback
 from pathlib import Path
 
-CASES_DIR = Path(__file__).resolve().parent.parent / "cases"
+ROOT = Path(__file__).resolve().parents[2]
+CASES_DIR = ROOT / "tests" / "cases"
+# `python3 tests/runner/run_all.py` only puts tests/runner on sys.path.
+sys.path.insert(0, str(ROOT))
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     case_files = sorted(CASES_DIR.glob("case*.py"))
     if not case_files:
         print("No test cases found in tests/cases/")

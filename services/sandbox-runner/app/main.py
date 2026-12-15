@@ -1,8 +1,10 @@
 import hmac
+import logging
 import os
+from contextlib import asynccontextmanager
 
 import docker
-from docker.errors import APIError
+from docker.errors import APIError, DockerException, ImageNotFound
 from fastapi import FastAPI, Header, HTTPException, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from pydantic import BaseModel, Field
@@ -17,7 +19,29 @@ SANDBOX_RUNS_TOTAL = Counter(
     ["outcome"],
 )
 
-app = FastAPI(title="sandbox-runner")
+LOG = logging.getLogger("uvicorn.error")
+
+
+def _ensure_image(client: docker.DockerClient) -> None:
+    """containers.create() does not pull, so a clean host would have no sandbox image."""
+    try:
+        client.images.get(SANDBOX_IMAGE)
+    except ImageNotFound:
+        LOG.info("Pulling sandbox image %s", SANDBOX_IMAGE)
+        client.images.pull(SANDBOX_IMAGE)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        _ensure_image(docker.from_env())
+    except DockerException as exc:
+        # /run tries again, so a temporary registry failure does not stop the service.
+        LOG.warning("Sandbox image is not ready: %s", exc)
+    yield
+
+
+app = FastAPI(title="sandbox-runner", lifespan=lifespan)
 
 
 class RunRequest(BaseModel):
@@ -52,7 +76,11 @@ def run_code(
 ) -> dict:
     _verify_sandbox_token(authorization)
 
-    client = docker.from_env()
+    try:
+        client = docker.from_env()
+        _ensure_image(client)
+    except DockerException as exc:
+        raise HTTPException(status_code=503, detail=f"Sandbox image unavailable: {exc}") from exc
     container = None
     timed_out = False
     exit_code = -1
