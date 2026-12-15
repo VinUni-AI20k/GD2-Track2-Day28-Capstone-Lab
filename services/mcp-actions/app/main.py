@@ -77,19 +77,18 @@ def create_credit_request(
         raise ValueError("idempotency_key must be at least 8 characters")
 
     req_id = f"R-{uuid.uuid4().hex[:8].upper()}"
-    now = datetime.now(timezone.utc)
 
     with psycopg.connect(_get_pg_dsn()) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
                 INSERT INTO erp.credit_requests
-                    (id, account_id, requested_vnd, reason, status, idempotency_key, updated_at)
-                VALUES (%s, %s, %s, %s, 'submitted', %s, %s)
+                    (id, account_id, requested_vnd, reason, idempotency_key)
+                VALUES (%s, %s, %s, %s, %s)
                 ON CONFLICT (idempotency_key) DO NOTHING
                 RETURNING id, status
                 """,
-                (req_id, account_id, requested_vnd, reason.strip(), idempotency_key.strip(), now),
+                (req_id, account_id, requested_vnd, reason.strip(), idempotency_key.strip()),
             )
             row = cur.fetchone()
             created = row is not None
