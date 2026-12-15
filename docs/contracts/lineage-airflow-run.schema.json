@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/day28/contracts/lineage-airflow-run.schema.json",
+  "title": "Day28 Airflow run facet",
+  "type": "object",
+  "properties": {
+    "_producer": {"type": "string", "format": "uri"},
+    "_schemaURL": {"type": "string", "format": "uri"},
+    "airflow_run_id": {"type": "string", "minLength": 1}
+  },
+  "required": ["_producer", "_schemaURL", "airflow_run_id"],
+  "additionalProperties": false
+}
