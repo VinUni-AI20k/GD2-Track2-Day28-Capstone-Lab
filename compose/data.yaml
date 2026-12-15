@@ -1,0 +1,199 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    profiles: [core, data, all]
+    restart: unless-stopped
+    mem_limit: ${POSTGRES_MEM_LIMIT:-1g}
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-day28_admin}
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?set PG_ADMIN_PASSWORD}
+      POSTGRES_DB: capstone
+      CDC_PASSWORD: ${CDC_PASSWORD:?set CDC_PASSWORD}
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:?set INGEST_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?set AIRFLOW_DB_PASSWORD}
+      LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD:?set LITELLM_DB_PASSWORD}
+      LANGFUSE_DB_PASSWORD: ${LANGFUSE_DB_PASSWORD:?set LANGFUSE_DB_PASSWORD}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD:?set AGENT_DB_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_slot_wal_keep_size=1GB
+      # Bounds disk use while Connect is stopped; exceeding it invalidates the
+      # slot and requires an operator to recreate the slot and take a snapshot.
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../infra/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ../infra/postgres/healthcheck.sh:/usr/local/bin/day28-postgres-healthcheck.sh:ro
+    healthcheck:
+      test: [CMD, bash, /usr/local/bin/day28-postgres-healthcheck.sh]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+    networks: [core-net]
+
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    profiles: [core, data, all]
+    restart: unless-stopped
+    mem_limit: ${MINIO_MEM_LIMIT:-800m}
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-day28_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+    command: [server, /data, --console-address, ":9001"]
+    ports:
+      - "127.0.0.1:28103:9000"
+      - "127.0.0.1:28104:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:9000/minio/health/live]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [core-net]
+
+  minio-init:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    profiles: [core, data, all]
+    restart: "no"
+    mem_limit: ${MINIO_INIT_MEM_LIMIT:-128m}
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-day28_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+    entrypoint: [bash, /opt/day28/init.sh]
+    volumes:
+      - ../infra/minio/init.sh:/opt/day28/init.sh:ro
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks: [core-net]
+
+  kafka:
+    image: apache/kafka:3.9.1
+    profiles: [core, data, all]
+    restart: unless-stopped
+    mem_limit: ${KAFKA_MEM_LIMIT:-1200m}
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xms256m -Xmx384m}
+      # This image pre-creates/chowns this directory for appuser. Docker copies
+      # that ownership into a fresh named volume; no root init job is needed.
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: [CMD-SHELL, "KAFKA_HEAP_OPTS='-Xms16m -Xmx96m' /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null"]
+      interval: 20s
+      timeout: 15s
+      retries: 12
+      start_period: 90s
+    networks: [core-net]
+
+  connect:
+    image: quay.io/debezium/connect:3.2.0.Final
+    profiles: [data, all]
+    restart: unless-stopped
+    mem_limit: ${CONNECT_MEM_LIMIT:-1300m}
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: day28-connect
+      CONFIG_STORAGE_TOPIC: day28-connect-config
+      OFFSET_STORAGE_TOPIC: day28-connect-offset
+      STATUS_STORAGE_TOPIC: day28-connect-status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_PARTITIONS: 1
+      CONNECT_STATUS_STORAGE_PARTITIONS: 1
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_TOPIC_CREATION_ENABLE: "false"
+      # Flush heartbeat offsets promptly so idle slots release WAL within ~40s.
+      # Image-specific name: its entrypoint overrides CONNECT_OFFSET_FLUSH_INTERVAL_MS.
+      OFFSET_FLUSH_INTERVAL_MS: 10000
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      CONNECT_CONFIG_PROVIDERS_ENV_PARAM_ALLOWLIST_PATTERN: ^CDC_PASSWORD$
+      CDC_PASSWORD: ${CDC_PASSWORD:?set CDC_PASSWORD}
+      KAFKA_HEAP_OPTS: ${CONNECT_HEAP_OPTS:--Xms256m -Xmx512m}
+    ports:
+      - "127.0.0.1:28115:8083"
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8083/connectors]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks: [core-net]
+
+  seed-data:
+    build:
+      context: ..
+      dockerfile: infra/seed/Dockerfile
+    profiles: [data, all]
+    restart: "no"
+    mem_limit: ${SEED_MEM_LIMIT:-128m}
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: capstone
+      PGUSER: ${POSTGRES_USER:-day28_admin}
+      PGPASSWORD: ${PG_ADMIN_PASSWORD:?set PG_ADMIN_PASSWORD}
+      PGCONNECT_TIMEOUT: 10
+      SEED: ${SEED:-42}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [core-net]
+
+  register-cdc:
+    image: quay.io/debezium/connect:3.2.0.Final
+    profiles: [data, all]
+    restart: "no"
+    mem_limit: ${REGISTER_CDC_MEM_LIMIT:-192m}
+    environment:
+      CDC_PASSWORD: ${CDC_PASSWORD:?set CDC_PASSWORD}
+      KAFKA_HEAP_OPTS: -Xms16m -Xmx96m
+    entrypoint: [python3, /opt/day28/register.py]
+    volumes:
+      - ../infra/debezium/register.py:/opt/day28/register.py:ro
+    depends_on:
+      connect:
+        condition: service_healthy
+      seed-data:
+        condition: service_completed_successfully
+    networks: [core-net]
+
+networks:
+  core-net: {}
+
+volumes:
+  postgres-data: {}
+  minio-data: {}
+  kafka-data: {}

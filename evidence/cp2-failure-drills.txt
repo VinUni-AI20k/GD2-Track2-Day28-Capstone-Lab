@@ -1,0 +1,36 @@
+# Diễn tập lỗi CP2, xong lúc 2026-12-15 17:32:43 +0700. Trích nguyên văn đầu ra, bỏ dòng build image và ID container.
+# Máy: macOS arm64, Docker VM 3,8 GiB. Giới hạn RAM hạ thấp: postgres 512m, minio 400m, kafka 768m, connect 900m.
+== 1 failed first seed then retry
+CalledProcessError
+rows after failure: 0
+up exit 0
+register-cdc-1  | CDC: connector and task RUNNING; three single-partition topics ready
+seed-data-1     | Seed: loaded all three source tables
+== 2 verify
+cp1 exit 0 pass=12 fail=0
+cp2 exit 0 pass=22 fail=0
+== 3 idle slot
+start: retained=296 bytes unconfirmed=296 bytes reserved
+after noise: retained=353 MB unconfirmed=353 MB reserved
+after 60s idle: retained=2854 kB unconfirmed=1751 kB reserved
+== 4 missing topic guard
+CDC: Existing connector has missing source topics: vin.erp.orders; retained offsets prevent a new snapshot. Follow infra/debezium/README.md
+== 5 README rebuild
+stop 204
+state STOPPED 0
+{"message":"The Connect framework-managed offsets for this connector have been reset successfully. However, if this connector manages offsets externally, they will need to be manually reset in the system that the connector uses."} 200
+{"offsets":[]}
+delete 204
+Error while executing topic command : Topic 'Optional[vin.erp.orders]' does not exist as expected
+__consumer_offsets day28-connect-config day28-connect-offset day28-connect-status 
+CDC: connector and task RUNNING; three single-partition topics ready
+cp2 after rebuild exit 0 pass=22
+ta-cp2-connect-1 515.1MiB / 900MiB
+ta-cp2-kafka-1 476MiB / 768MiB
+ta-cp2-minio-1 110MiB / 400MiB
+ta-cp2-postgres-1 164.5MiB / 512MiB
+children of C-1177: 21 orders, 0 requests
+deleted C-1177 with connect stopped: 199/1979/300
+after re-up 199/1979/300  offsets vin.crm.accounts:0:206 vin.erp.orders:0:2021 vin.erp.credit_requests:0:300 
+after down/up 199/1979/300  offsets vin.crm.accounts:0:206 vin.erp.orders:0:2021 vin.erp.credit_requests:0:300 
+slot: day28_cdc active=true reserved

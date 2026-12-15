@@ -1,0 +1,15 @@
+# bash scripts/verify/cp1-postgres-minio.sh
+# Chạy lúc 2026-12-15 17:26:08 +0700, volume trống
+# Máy: macOS arm64, Docker VM 3,8 GiB. Giới hạn RAM hạ thấp: postgres 512m, minio 400m, kafka 768m, connect 900m.
+PASS postgres healthy (H1 init complete)
+PASS postgres wal_level=logical
+PASS vector extension in capstone
+PASS five application databases exist
+PASS three source tables exist
+PASS minio live endpoint
+PASS minio lake, artifacts, langfuse buckets exist
+PASS anonymous lake listing denied (403)
+PASS minio publishes only loopback 28103/28104
+PASS connect publishes only loopback 28115
+PASS postgres has no published ports
+PASS kafka has no published ports
