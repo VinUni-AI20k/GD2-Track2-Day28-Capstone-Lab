@@ -97,3 +97,7 @@ services:
       - core-net
       - agents-net
     profiles: ["agents", "all"]
+
+networks:
+  sandbox-net:
+    internal: true
