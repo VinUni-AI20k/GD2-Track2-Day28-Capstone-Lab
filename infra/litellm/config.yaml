@@ -15,6 +15,17 @@ model_list:
       output_cost_per_token: 0
       output_vector_size: 384
 
+mcp_servers:
+  mcp_data:
+    transport: http
+    url: http://mcp-data:8000/mcp
+  mcp_knowledge:
+    transport: http
+    url: http://mcp-knowledge:8000/mcp
+  mcp_actions:
+    transport: http
+    url: http://mcp-actions:8000/mcp
+
 litellm_settings:
   drop_params: true
   callbacks: ["prometheus"]

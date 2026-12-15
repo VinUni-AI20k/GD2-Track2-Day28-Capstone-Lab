@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(min_length=24)
     analyst_password: SecretStr = Field(min_length=1)
     viewer_password: SecretStr = Field(min_length=1)
+    agent_llm_key: SecretStr | None = None
+    litellm_url: str = "http://127.0.0.1:28108"
 
 
 @lru_cache

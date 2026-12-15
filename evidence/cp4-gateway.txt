@@ -1,0 +1,14 @@
+2026-12-15T12:55:03.261949+00:00 LiteLLM MCP / agent virtual key
+tools/list: ['mcp_actions-create_credit_request', 'mcp_data-describe_dataset', 'mcp_data-get_lineage', 'mcp_data-query_gold', 'mcp_data-read_crm', 'mcp_data-read_erp', 'mcp_knowledge-get_document', 'mcp_knowledge-search_documents']
+PASS role cache: analyst 8, viewer 6
+PASS analyst read_crm
+PASS analyst read_erp
+PASS analyst search_documents
+PASS local viewer denied ERP
+PASS forwarded viewer denied read_erp
+PASS forwarded viewer denied create_credit_request
+PASS research key sees only two Knowledge tools
+PASS API login, /tools/call viewer
+PASS API login, /tools/call analyst
+
+pytest tests/cp4: 57 passed, 1 warning in 2.31s (Starlette TestClient httpx deprecation)
