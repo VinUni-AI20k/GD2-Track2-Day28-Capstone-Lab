@@ -279,3 +279,16 @@ def test_a2a_failure_is_reported_not_hung(stack, monkeypatch):
     finally:
         os.environ["MCP_KNOWLEDGE_URL"] = f"http://127.0.0.1:{PORTS['knowledge']}/mcp"
     assert r["status"]["state"] == "failed"
+
+
+def test_cp4_verify_script_against_stack(stack):
+    """Chạy chính script tự kiểm CP4 (scripts/verify/cp4_check.py) vào stack thử nghiệm."""
+    import subprocess
+    env = {**os.environ, "CP4_HOST": "127.0.0.1", "JWT_SECRET": SECRET, "A2A_TOKEN": A2A_TOKEN,
+           "MCP_DATA_PORT": str(PORTS["data"]), "MCP_KNOWLEDGE_PORT": str(PORTS["knowledge"]),
+           "MCP_ACTIONS_PORT": str(PORTS["actions"]), "RESEARCH_PORT": str(PORTS["research"])}
+    out = subprocess.run([sys.executable, str(ROOT / "scripts" / "verify" / "cp4_check.py")],
+                         env=env, capture_output=True, text=True, timeout=180, encoding="utf8")
+    print(out.stdout)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert "FAIL" not in out.stdout

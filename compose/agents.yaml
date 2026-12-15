@@ -1,5 +1,5 @@
-# Fragment compose của vai Gateway/MCP/A2A. Ghép vào compose gốc của Platform:
-#   docker compose -f compose.yml -f compose/gateway.compose.yml --profile agents up -d
+# Compose của vai Gateway/MCP/A2A (Cao Minh bổ sung agent-api, sandbox-runner vào cùng file). Đường dẫn tính từ thư mục compose/.
+#   docker compose --profile agents up -d   (compose.yaml của Platform `include:` file này)
 # Giả định compose gốc định nghĩa: networks core-net, agents-net, models; service postgres, qdrant, pipeline,
 # vllm-embedding; các biến trong .env/.llm.env (xem docs/GATEWAY-MCP-A2A.md).
 x-mcp-common: &mcp-common
@@ -19,14 +19,14 @@ services:
     profiles: [agents]
     restart: unless-stopped
     command: ["--config", "/app/config.yaml", "--port", "4000"]
-    env_file: [.llm.env]
+    env_file: [../.llm.env]
     environment:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?}
       LITELLM_DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD:?}@postgres:5432/litellm
       LANGFUSE_OTEL_HOST: ${LANGFUSE_OTEL_HOST:-http://langfuse-web:3000}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
-    volumes: ["./gateway/litellm/config.yaml:/app/config.yaml:ro"]
+    volumes: ["../litellm/config.yaml:/app/config.yaml:ro"]
     ports: ["127.0.0.1:28108:4000"]
     networks: [agents-net, core-net, models]
     mem_limit: 2g
@@ -43,7 +43,7 @@ services:
   mcp-data:
     <<: *mcp-common
     profiles: [agents]
-    build: {context: ./services, dockerfile: mcp-data/Dockerfile}
+    build: {context: ../services, dockerfile: mcp-data/Dockerfile}
     environment:
       JWT_SECRET: ${JWT_SECRET:?}
       DATABASE_URL: postgresql://agent_app:${APP_DB_PASSWORD:?}@postgres:5432/capstone
@@ -55,7 +55,7 @@ services:
   mcp-knowledge:
     <<: *mcp-common
     profiles: [agents]
-    build: {context: ./services, dockerfile: mcp-knowledge/Dockerfile}
+    build: {context: ../services, dockerfile: mcp-knowledge/Dockerfile}
     environment:
       JWT_SECRET: ${JWT_SECRET:?}
       QDRANT_URL: http://qdrant:6333
@@ -68,7 +68,7 @@ services:
   mcp-actions:
     <<: *mcp-common
     profiles: [agents]
-    build: {context: ./services, dockerfile: mcp-actions/Dockerfile}
+    build: {context: ../services, dockerfile: mcp-actions/Dockerfile}
     environment:
       JWT_SECRET: ${JWT_SECRET:?}
       DATABASE_URL: postgresql://agent_app:${APP_DB_PASSWORD:?}@postgres:5432/capstone
@@ -78,7 +78,7 @@ services:
   research-agent:
     <<: *mcp-common
     profiles: [agents]
-    build: {context: ./services, dockerfile: research-agent/Dockerfile}
+    build: {context: ../services, dockerfile: research-agent/Dockerfile}
     environment:
       JWT_SECRET: ${JWT_SECRET:?}
       A2A_TOKEN: ${A2A_TOKEN:?}

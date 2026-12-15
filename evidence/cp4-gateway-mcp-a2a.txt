@@ -1,9 +1,43 @@
-# CP4 (phần Gateway/MCP/A2A) - chạy cô lập, LiteLLM và pipeline là bản GIẢ; chưa phải CP4 trên hệ đầy đủ
-# 2026-12-15T09:03:53Z  máy: Tào Quang Vinh
+# CP4 (phần Gateway/MCP/A2A) - chạy CÔ LẬP trên máy dev: Postgres + Qdrant thật, LiteLLM và pipeline là bản GIẢ.
+# Chưa phải CP4 trên hệ đầy đủ: cần chạy lại scripts/verify/cp4.sh khi compose tích hợp xong.
+# 2026-12-15T09:06:10Z  người chạy: Tào Quang Vinh
 
 ## unit
 ......................................                                   [100%]
-38 passed in 2.86s
+38 passed in 3.67s
 
-## integration (Postgres+Qdrant thật, verbose)
-============================= 12 passed in 24.09s =============================
+## integration
+PASS  data: /health
+PASS  knowledge: /health
+PASS  actions: /health
+PASS  research: /health
+PASS  data: /metrics công khai
+PASS  knowledge: /metrics công khai
+PASS  actions: /metrics công khai
+PASS  research: /metrics công khai
+PASS  mcp-data từ chối token không token (401/403)
+PASS  mcp-data từ chối token sai chữ ký (401/403)
+PASS  mcp-data từ chối token alg=none (401/403)
+PASS  mcp-data từ chối token hết hạn (401/403)
+PASS  mcp-data từ chối token vai trò lạ (401/403)
+PASS  data: tools/list đủ công cụ
+PASS  knowledge: tools/list đủ công cụ
+PASS  actions: tools/list đủ công cụ
+PASS  viewer gọi read_erp trực tiếp MCP -> 403
+PASS  viewer gọi create_credit_request trực tiếp MCP -> 403
+PASS  viewer vẫn đọc được CRM
+PASS  analyst đọc CRM, có khách để thử
+PASS  create_credit_request 2 lần cùng khóa -> cùng mã, lần 2 là replay
+PASS  ERP chỉ có đúng 1 dòng cho yêu cầu đó
+PASS  số tiền vượt 5 tỷ bị từ chối
+PASS  khách không tồn tại bị từ chối
+PASS  query_gold kèm gold_version
+PASS  viewer chỉ thấy tài liệu min_role=viewer
+PASS  vai trò research tìm được tài liệu (không thấy analyst/admin)
+PASS  agent card đọc được không cần token
+PASS  gửi tác vụ A2A không token -> 401
+PASS  A2A: tác vụ completed có artifact answer + sources
+PASS  A2A: câu trả lời có trích [DOC-...]
+PASS  mcp-data có day28_mcp_tool_denied_total
+ĐẠT: 0 kiểm tra rớt
+============================= 13 passed in 28.81s =============================

@@ -1,7 +1,7 @@
 # Gateway, MCP và A2A (vai Gateway/Tools)
 
-Mã nằm ở `services/` (3 MCP server, research-agent, thư viện `vin_common`), `gateway/litellm/` (cấu hình LiteLLM),
-`compose/gateway.compose.yml` (fragment compose). Hợp đồng đầy đủ: [API-SPEC.md](API-SPEC.md).
+Mã nằm ở `services/` (3 MCP server, research-agent, thư viện dùng chung `services/common/vin_common`, trong đó `auth.py` là module JWT), `litellm/` (cấu hình LiteLLM),
+`compose/agents.yaml` (compose; Cao Minh thêm agent-api/sandbox vào cùng file). Hợp đồng đầy đủ: [API-SPEC.md](API-SPEC.md).
 
 ## JWT dùng chung (`services/common/vin_common/auth.py`)
 - HS256, `iss=vin-day28`, bắt buộc `exp`, `sub`, `role`; **không nhận `alg=none`**; vai trò lạ -> 403, token hỏng/hết hạn -> 401.
@@ -31,7 +31,7 @@ Mã nằm ở `services/` (3 MCP server, research-agent, thư viện `vin_common
 - Mọi lỗi (MCP sập, LLM rỗng, không có tài liệu, câu hỏi rỗng) -> `failed` kèm thông điệp ngắn, không treo.
 - Không có công cụ ghi nào: không thể tạo yêu cầu hạn mức.
 
-## LiteLLM (`gateway/litellm/config.yaml`)
+## LiteLLM (`litellm/config.yaml`)
 Alias `llm` (khóa/model từ `.llm.env`: `LLM_MODEL`, `LLM_API_KEY`), alias `embed` -> `vllm-embedding` (chi phí 0),
 callbacks `prometheus` + `langfuse_otel`, 3 MCP server sau `/mcp`, chuyển tiếp header `Authorization` của người dùng.
 `create_keys.sh` tạo virtual key có ngân sách (agent-api 1.0 USD, research-agent 0.5 USD, mcp-knowledge 0.2 USD).
@@ -46,7 +46,8 @@ với `tool_calls` của agent và span trên Langfuse.
 ```bash
 pip install -r services/common/requirements.txt pytest
 python -m pytest tests/unit -q                 # JWT, ma trận quyền, validate, bộ lọc vai trò (không cần Docker)
-bash tests/integration/run.sh                  # Postgres + Qdrant tạm, 3 MCP + research-agent chạy thật (12 test)
+bash tests/integration/run.sh                  # Postgres + Qdrant tạm, 3 MCP + research-agent chạy thật (13 test, gồm chạy cp4_check.py)
+scripts/verify/cp4.sh | tee evidence/cp4-gateway-mcp-a2a.txt   # tự kiểm CP4 trên hệ ĐANG CHẠY (cần .env có JWT_SECRET, A2A_TOKEN)
 ```
 Test tích hợp dùng LiteLLM và pipeline **giả** (chỉ để cô lập phần của vai này); chưa thay thế CP4 trên hệ đầy đủ.
 
