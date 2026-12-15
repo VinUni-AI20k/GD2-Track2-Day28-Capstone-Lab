@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     viewer_password: SecretStr = Field(min_length=1)
     agent_llm_key: SecretStr | None = None
     a2a_token: SecretStr | None = None
+    agent_db_password: SecretStr | None = None
+    agent_db_host: str | None = None
+    sandbox_token: SecretStr | None = None
+    sandbox_url: str = "http://sandbox-runner:8000"
     research_url: str = "http://127.0.0.1:28111/"
     litellm_url: str = "http://127.0.0.1:28108"
 

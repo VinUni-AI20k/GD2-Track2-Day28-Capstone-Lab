@@ -18,6 +18,7 @@ build: init-env
 	$(COMPOSE) build
 
 up: init-env
+	@if [[ ",$(PROFILES)," == *,agents,* ]]; then docker image inspect python:3.12-slim >/dev/null 2>&1 || docker pull python:3.12-slim; fi
 	@test -s models/paraphrase-multilingual-MiniLM-L12-v2/model.safetensors || bash scripts/download-model.sh
 	$(COMPOSE) up -d --build --remove-orphans
 	@bash scripts/wait-ready.sh

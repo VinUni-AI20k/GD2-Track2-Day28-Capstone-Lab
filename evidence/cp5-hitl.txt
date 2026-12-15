@@ -1,0 +1,12 @@
+﻿INSERT 0 1
+key pipeline: tạo mới, ngân sách 0.1 USD, models ['embed']
+key mcp-knowledge: tạo mới, ngân sách 0.1 USD, models ['embed']
+key agent-api: tạo mới, ngân sách 1.0 USD, models ['llm', 'embed']
+key research-agent: tạo mới, ngân sách 0.5 USD, models ['llm', 'embed']
+PASS viewer cannot approve
+PASS propose ERP rows=0
+PASS approve R-58268845804919867845503102233
+PASS approve ERP rows=1
+PASS replay R-58268845804919867845503102233
+PASS replay ERP rows=1
+PASS reject ERP rows=1

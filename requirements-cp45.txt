@@ -1,9 +1,8 @@
-# CP4.1-4.3
-fastapi>=0.115,<1
-uvicorn>=0.30,<1
-PyJWT>=2.10,<3
-pydantic-settings>=2.5,<3
-httpx>=0.27,<0.29
+# CP4 + CP5 local development
+-r services/agent-api/requirements.txt
+-r services/sandbox-runner/requirements.txt
+-r services/mcp-data/requirements.txt
+-r services/mcp-knowledge/requirements.txt
+-r services/mcp-actions/requirements.txt
+-r services/research-agent/requirements.txt
 pytest>=8,<10
-mcp>=1.26,<2
-a2a-sdk[http-server]==0.3.26

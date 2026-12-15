@@ -1,0 +1,21 @@
+# Used only by verify-hitl.ps1 in an ephemeral project, with CP4 actions-test.yaml.
+services:
+  litellm:
+    ports: !reset []
+    env_file: !reset []
+    environment:
+      LLM_MODEL: openai/test-only
+      LLM_API_KEY: test-only
+  mcp-data:
+    image: vin-day28-mcp-data:latest
+    ports: !reset []
+  mcp-knowledge:
+    image: vin-day28-mcp-knowledge:latest
+    ports: !reset []
+  agent-api:
+    image: vin-day28-agent-api:latest
+    ports: !reset []
+    environment:
+      CP5_TEST_PROJECT: ${COMPOSE_PROJECT_NAME}
+      LANGFUSE_PUBLIC_KEY: ""
+      LANGFUSE_SECRET_KEY: ""

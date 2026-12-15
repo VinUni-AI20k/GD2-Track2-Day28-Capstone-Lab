@@ -38,6 +38,62 @@ x-airflow: &airflow
   restart: unless-stopped
 
 services:
+  sandbox-runner:
+    profiles: ["agents"]
+    build: ./services/sandbox-runner
+    environment:
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN}
+    networks: [sandbox-net]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  agent-api:
+    profiles: ["agents"]
+    build:
+      context: .
+      dockerfile: services/agent-api/Dockerfile
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD}
+      AGENT_DB_HOST: postgres
+      AGENT_LLM_KEY: ${AGENT_LLM_KEY}
+      LITELLM_URL: http://litellm:4000
+      RESEARCH_URL: http://research-agent:8000/
+      A2A_TOKEN: ${A2A_TOKEN}
+      SANDBOX_URL: http://sandbox-runner:8000
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-http://langfuse-web:3000}
+    networks: [core-net, agents-net, sandbox-net, obs-net]
+    ports:
+      - "127.0.0.1:${AGENT_API_PORT:-28101}:8000"
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sandbox-runner:
+        condition: service_healthy
+      research-agent:
+        condition: service_healthy
+      mcp-data:
+        condition: service_healthy
+      mcp-actions:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   research-agent:
     profiles: ["agents"]
     build:

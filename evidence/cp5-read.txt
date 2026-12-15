@@ -1,0 +1,9 @@
+﻿2026-12-15T13:28:01.965486+00:00 read
+chat done ['read_crm'] []
+PASS CRM, thread 50c38f03548a4d30ba21badfb542f9ca
+chat done ['query_gold', 'get_lineage'] []
+PASS published Gold and lineage 5
+chat done ['search_documents'] []
+PASS grounded policy
+chat done ['read_crm', 'read_erp', 'query_gold', 'search_documents'] []
+PASS multi-step review

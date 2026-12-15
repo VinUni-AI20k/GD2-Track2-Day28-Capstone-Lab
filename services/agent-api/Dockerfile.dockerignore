@@ -1,0 +1,10 @@
+**
+!shared/
+!shared/*.py
+!services/
+!services/agent-api/
+!services/agent-api/requirements.txt
+!services/agent-api/*.py
+!services/agent-api/routes/
+!services/agent-api/routes/*.py
+**/__pycache__

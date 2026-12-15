@@ -1,0 +1,5 @@
+﻿2026-12-15T13:26:09.943019+00:00 local
+probe {'kernel': '6.18.58.1-microsoft-standard-WSL2', 'runtime': 'runc'}
+PASS sandbox Python, no network, read-only root, timeout
+chat done [] ['read_erp', 'create_credit_request']
+PASS approval required, thread isolation, viewer denial, rejection
