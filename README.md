@@ -8,6 +8,48 @@ Nhóm 3–6 người dựng lại **toàn bộ** một nền tảng "trợ lý d
 
 Một nhà phân phối thiết bị văn phòng cần trợ lý trả lời bằng tiếng Việt về khách hàng, đơn hàng, hạn mức tín dụng và chính sách nội bộ; được phép đề xuất **nâng hạn mức** nhưng chỉ ghi vào ERP sau khi người có quyền duyệt. Mọi câu trả lời phải đi qua dữ liệu thật của hệ thống (CRM/ERP -> CDC -> lakehouse Gold), có phân quyền, có vết (trace) và đo được (metrics).
 
+## Chạy nhanh (máy trống, 8 lệnh)
+
+Cần: Docker Desktop (hoặc Docker Engine) có Compose v2, `make`, `bash`, `curl`, `jq`, `openssl`. Windows: dùng **WSL2** và bật *WSL integration* cho Docker Desktop. RAM đề nghị >= 12 GiB cấp cho Docker (xem [docs/CONTRACT-H3-H5-H6.md](docs/CONTRACT-H3-H5-H6.md)).
+
+```bash
+git clone <link-repo-cua-nhom> && cd <thu-muc-repo>   # 1. lay ma nguon
+make init                                              # 2. sinh .env va khoa ngau nhien; tao .llm.env mau
+$EDITOR .llm.env                                       # 3. dien LLM_API_KEY va LLM_MODEL (vd OpenRouter); KHONG commit
+make models                                            # 4. tai mo hinh embedding 384 chieu vao ./models (mot lan)
+make up                                                # 5. dung toan he: core -> khoa LiteLLM -> cac profile con lai
+make status                                            # 6. xem container va RAM
+make verify                                            # 7. chay cac script kiem tung chang, ghi evidence/*.txt
+make test                                              # 8. bo kiem thu chap nhan (can agent-api da len)
+```
+
+`make stop` dừng (giữ dữ liệu), `make down` gỡ container, `make reset CONFIRM=yes` **xóa cả volume**. Lệnh `make up` chạy lại nhiều lần không hỏng.
+
+### Cổng (chỉ mở trên `127.0.0.1`)
+
+| Cổng | Dịch vụ | Cổng | Dịch vụ |
+|---|---|---|---|
+| 28101 | agent-api (`/docs`, `/metrics`) | 28109 | Langfuse (trace) |
+| 28102 | Airflow | 28111 | research-agent (A2A) |
+| 28103 / 28104 | MinIO API / console | 28112 | mcp-data |
+| 28105 | Grafana | 28113 | mcp-knowledge |
+| 28106 | Prometheus | 28114 | mcp-actions |
+| 28107 | Qdrant (cần API key) | 28115 | Debezium Connect |
+| 28108 | LiteLLM (gateway, `/mcp`) | 28116 | pipeline |
+
+Mật khẩu và khóa nằm trong `.env` (sinh bởi `make init`, đã `.gitignore`).
+
+### Vai trò
+
+| Vai trò | Đăng nhập `agent-api` | Được làm |
+|---|---|---|
+| `viewer` | `viewer` / `VIEWER_PASSWORD` | Đọc CRM, tài liệu `min_role=viewer`; **không** đọc ERP, không tạo yêu cầu |
+| `analyst` | `analyst` / `ANALYST_PASSWORD` | Thêm: ERP, Gold, lineage, tài liệu `analyst`, duyệt yêu cầu hạn mức |
+| `admin` | token cấp bởi `libs/authz` | Toàn quyền (kể cả tài liệu `admin`) |
+| `research` | token nội bộ của `research-agent` | Chỉ đọc tài liệu `viewer` qua `mcp-knowledge`; không bao giờ tạo yêu cầu |
+
+Mỗi MCP server tự kiểm JWT bằng `libs/authz`; `mcp-knowledge` lọc quyền **ngay trong truy vấn Qdrant**.
+
 ## Hệ thống cần dựng (22 container, ~9 GiB RAM đo thực tế)
 
 ```

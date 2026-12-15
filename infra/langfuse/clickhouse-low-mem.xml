@@ -1,0 +1,17 @@
+<!-- Giam RAM cho ClickHouse tren laptop: tat cac bang log he thong, giam cache. Ghi vao bao cao muc "Moi truong". -->
+<clickhouse>
+  <logger><level>warning</level><console>1</console></logger>
+  <mark_cache_size>268435456</mark_cache_size>
+  <uncompressed_cache_size>0</uncompressed_cache_size>
+  <max_server_memory_usage_to_ram_ratio>0.8</max_server_memory_usage_to_ram_ratio>
+  <query_log remove="1"/>
+  <query_thread_log remove="1"/>
+  <query_views_log remove="1"/>
+  <trace_log remove="1"/>
+  <text_log remove="1"/>
+  <metric_log remove="1"/>
+  <asynchronous_metric_log remove="1"/>
+  <part_log remove="1"/>
+  <session_log remove="1"/>
+  <opentelemetry_span_log remove="1"/>
+</clickhouse>

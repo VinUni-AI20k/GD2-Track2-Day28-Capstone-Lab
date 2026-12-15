@@ -11,18 +11,22 @@ for _ in $(seq 1 60); do
 done
 curl -fsS "$URL/health/liveliness" >/dev/null || { echo "LiteLLM chua san sang tai $URL" >&2; exit 1; }
 
-register() {  # alias key budget models(json)
-  local alias="$1" key="$2" budget="$3" models="$4"
+register() {  # alias key budget models(json) mcp_servers(json)
+  local alias="$1" key="$2" budget="$3" models="$4" mcp="${5:-[]}"
+  local perm="\"object_permission\":{\"mcp_servers\":${mcp}}"
   if curl -fsS -H "Authorization: Bearer ${LITELLM_MASTER_KEY}" "$URL/key/info?key=${key}" >/dev/null 2>&1; then
-    echo "key ${alias}: da co"; return
+    # Key da co: cap nhat quyen MCP (idempotent) de key cu khong bi 403 khi goi /mcp.
+    curl -fsS -X POST "$URL/key/update" -H "Authorization: Bearer ${LITELLM_MASTER_KEY}" -H "Content-Type: application/json" \
+      -d "{\"key\":\"${key}\",${perm}}" >/dev/null
+    echo "key ${alias}: da co (cap nhat quyen MCP)"; return
   fi
   curl -fsS -X POST "$URL/key/generate" \
     -H "Authorization: Bearer ${LITELLM_MASTER_KEY}" -H "Content-Type: application/json" \
-    -d "{\"key\":\"${key}\",\"key_alias\":\"${alias}\",\"max_budget\":${budget},\"models\":${models}}" >/dev/null
+    -d "{\"key\":\"${key}\",\"key_alias\":\"${alias}\",\"max_budget\":${budget},\"models\":${models},${perm}}" >/dev/null
   echo "key ${alias}: da tao (ngan sach ${budget} USD)"
 }
 
-register agent-api      "$AGENT_LITELLM_KEY"     "$LITELLM_BUDGET_AGENT_USD"     '["llm","embed"]'
-register research-agent "$RESEARCH_LITELLM_KEY"  "$LITELLM_BUDGET_RESEARCH_USD"  '["llm"]'
+register agent-api      "$AGENT_LITELLM_KEY"     "$LITELLM_BUDGET_AGENT_USD"     '["llm","embed"]' '["mcp_data","mcp_knowledge","mcp_actions"]'
+register research-agent "$RESEARCH_LITELLM_KEY"  "$LITELLM_BUDGET_RESEARCH_USD"  '["llm"]' '["mcp_knowledge"]'
 register pipeline       "$PIPELINE_LITELLM_KEY"  "$LITELLM_BUDGET_PIPELINE_USD"  '["embed"]'
 register mcp-knowledge  "$KNOWLEDGE_LITELLM_KEY" "$LITELLM_BUDGET_KNOWLEDGE_USD" '["embed"]'

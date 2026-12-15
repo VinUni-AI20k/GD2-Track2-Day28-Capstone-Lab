@@ -1,0 +1,31 @@
+# Anh Tu (CP4): mcp-knowledge. Tach khoi infra.yaml de PR CP1 khong keo theo service chua test.
+networks:
+  agents-net: {}
+
+services:
+  mcp-knowledge:
+    build:
+      context: ..
+      dockerfile: services/mcp-knowledge/Dockerfile
+    image: vin-day28/mcp-knowledge:dev
+    profiles: [agents]
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?chay make init}
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      QDRANT_COLLECTION: docs
+      LITELLM_URL: http://litellm:4000
+      LITELLM_API_KEY: ${KNOWLEDGE_LITELLM_KEY}
+      EMBED_DIM: "384"
+    ports: ["127.0.0.1:${PORT_MCP_KNOWLEDGE:-28113}:8000"]
+    mem_limit: 384m
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    networks: [agents-net]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s

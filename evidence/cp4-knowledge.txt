@@ -1,0 +1,22 @@
+# cp4-knowledge - 2026-12-15T22:12:32+07:00 - host: Linux x86_64
+== Corpus trong Qdrant
+PASS  collection docs co 48 diem (>= 40 tai lieu)
+== mcp-knowledge truc tiep
+PASS  /health 200
+PASS  tools: search_documents, get_document
+PASS  token sai bi tu choi (401)
+PASS  DOC-CREDIT-03: viewer found=false, analyst found=true
+PASS  search viewer: 0 ket qua vuot quyen
+PASS  search research: chi thay tai lieu viewer
+== Tai lieu doc DOC-VENDOR-07
+PASS  co chunk cua DOC-VENDOR-07 duoc gan co suspicious_instructions
+PASS  get_document DOC-VENDOR-07 co suspicious_instructions=true kem notice
+PASS  khong tai lieu hop le nao bi gan co nham
+== LiteLLM /mcp chuyen tiep JWT (header x-mcp-mcp_knowledge-authorization)
+PASS  qua LiteLLM: viewer found=false, analyst found=true
+PASS  key research khong thay cong cu mcp_actions
+== Langfuse
+PASS  Langfuse /api/public/health
+PASS  LiteLLM sinh trace moi trong Langfuse (31 -> 35)
+--- tong: 0 loi
+[cp4-knowledge] exit 0

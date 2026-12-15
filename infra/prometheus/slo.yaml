@@ -1,0 +1,54 @@
+# SLO va canh bao (Anh Tu). Cac alert chi tinh khi du luu luong de khong bao sai luc nhan roi.
+groups:
+  - name: day28-slo-recording
+    interval: 10s
+    rules:
+      - record: day28:chats:total_1h
+        expr: sum(increase(day28_agent_chats_total[1h]))
+      - record: day28:chat_availability:ratio_1h
+        expr: sum(increase(day28_agent_chats_total{outcome="ok"}[1h])) / sum(increase(day28_agent_chats_total[1h]))
+      - record: day28:chats:total_5m
+        expr: sum(increase(day28_agent_chats_total[5m]))
+      - record: day28:chat_latency_p95:5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(day28_agent_chat_seconds_bucket[5m])))
+
+  - name: day28-slo-alerts
+    rules:
+      - alert: ChatAvailabilityLow
+        expr: day28:chat_availability:ratio_1h < 0.99 and day28:chats:total_1h >= 10
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: "Ty le chat thanh cong 1h < 99%"
+      - alert: ChatLatencyP95High
+        expr: day28:chat_latency_p95:5m > 20 and day28:chats:total_5m >= 5
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: "p95 do tre /chat > 20s trong 5 phut"
+
+  - name: day28-pipeline
+    rules:
+      # Nhip tim cua Airflow: buoc bronze duoc goi moi phut. KHONG dung "thoi gian tu lan publish cuoi"
+      # vi Gold chi doi khi nguon doi, he nhan roi se bao sai.
+      - alert: PipelineStalled
+        expr: (sum(increase(day28_pipeline_steps_total{step="bronze",outcome="ok"}[15m])) or vector(0)) == 0
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "Buoc bronze khong co lan ok nao trong 15 phut"
+      - alert: PipelineErrors
+        expr: sum(increase(day28_pipeline_steps_total{outcome="failed"}[10m])) > 0
+        for: 0m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Co buoc pipeline that bai trong 10 phut (contract 422 cung tinh)"
+
+  - name: day28-scrape
+    rules:
+      - alert: ScrapeDown
+        expr: up == 0
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "Target {{ $labels.service }} ({{ $labels.job }}) khong scrape duoc"
