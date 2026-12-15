@@ -1,0 +1,268 @@
+name: vin-day28
+x-health: &health
+  interval: 10s
+  timeout: 6s
+  retries: 15
+  start_period: 30s
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg16
+    command: [postgres, -c, wal_level=logical]
+    environment:
+      POSTGRES_DB: capstone
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?run make init}
+      CDC_PASSWORD: ${CDC_PASSWORD}
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD}
+      LANGFUSE_DB_PASSWORD: ${LANGFUSE_DB_PASSWORD}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD}
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
+    networks: [core-net]
+    mem_limit: 1g
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "capstone"]
+
+  minio:
+    image: rustfs/rustfs:1.0.0-alpha.83
+    environment:
+      RUSTFS_ACCESS_KEY: day28admin
+      RUSTFS_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+    volumes: [objects:/data]
+    ports: ["127.0.0.1:28103:9000", "127.0.0.1:28104:9001"]
+    networks: [core-net]
+    mem_limit: 800m
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/health >/dev/null"]
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports: ["127.0.0.1:28107:6333"]
+    volumes: [qdrant:/qdrant/storage]
+    networks: [core-net]
+    mem_limit: 1g
+    healthcheck:
+      <<: *health
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/6333; printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' >&3; read -r line <&3; [[ $$line == *200* ]]"]
+
+  vllm-embedding:
+    image: vin-day28-embedding:local
+    build: ./infra/embedding
+    volumes: [./models:/models:ro]
+    networks: [models]
+    mem_limit: 1300m
+    environment:
+      TOKENIZERS_PARALLELISM: "false"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.111.0
+    command: ["--config", "/app/day28.yaml", "--port", "4000"]
+    env_file: .llm.env
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@postgres:5432/litellm
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      LITELLM_LOG: ERROR
+      DISABLE_SCHEMA_UPDATE: "false"
+    depends_on:
+      postgres: {condition: service_healthy}
+      vllm-embedding: {condition: service_healthy}
+    volumes: [./infra/litellm.yaml:/app/day28.yaml:ro]
+    ports: ["127.0.0.1:28108:4000"]
+    networks: [core-net, agents-net, models]
+    mem_limit: 2g
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:4000/health/liveliness')"]
+
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_NUM_PARTITIONS: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx512m
+    volumes: [kafka:/var/lib/kafka/data]
+    networks: [core-net]
+    mem_limit: 1200m
+    healthcheck:
+      <<: *health
+      interval: 30s
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
+
+  connect:
+    image: quay.io/debezium/connect:3.2.0.Final
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: day28
+      CONFIG_STORAGE_TOPIC: day28.configs
+      OFFSET_STORAGE_TOPIC: day28.offsets
+      STATUS_STORAGE_TOPIC: day28.status
+      CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      STATUS_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_REST_ADVERTISED_HOST_NAME: connect
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      CDC_PASSWORD: ${CDC_PASSWORD}
+      HEAP_OPTS: -Xms128m -Xmx600m
+    networks: [core-net]
+    mem_limit: 1300m
+    ports: ["127.0.0.1:28115:8083"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/connectors"]
+
+  register-cdc:
+    image: python:3.11-slim
+    depends_on:
+      connect: {condition: service_healthy}
+    command: ["python", "/register.py"]
+    volumes: [./scripts/register.py:/register.py:ro]
+    mem_limit: 128m
+    networks: [core-net]
+
+  pipeline:
+    <<: &service
+      image: vin-day28-services:local
+      pull_policy: never
+      volumes: [./services:/srv:ro]
+      networks: [core-net, agents-net]
+      mem_limit: 384m
+      healthcheck:
+        <<: *health
+        interval: 20s
+        test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+    build: ./services
+    command: [pipeline:app]
+    volumes: [./services:/srv:ro, ./.work/data:/data:ro]
+    ports: ["127.0.0.1:28116:8000"]
+    mem_limit: 1500m
+    environment:
+      S3_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      EMBED_KEY: ${PIPELINE_EMBED_KEY}
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN}
+      INGEST_DSN: postgresql://ingest:${INGEST_DB_PASSWORD}@postgres/capstone
+      TOKIO_WORKER_THREADS: "2"
+      RAYON_NUM_THREADS: "2"
+      AWS_EC2_METADATA_DISABLED: "true"
+
+  airflow: &airflow
+    image: apache/airflow:2.11.1-python3.11
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET}
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+      AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: "60"
+      AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "30"
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN}
+      ADMIN_PASSWORD: ${AIRFLOW_PASSWORD}
+    command:
+      - bash
+      - -ec
+      - |
+        airflow db migrate
+        if ! airflow users list -o plain | grep -qw admin; then
+          airflow users create --role Admin -u admin -p "$$ADMIN_PASSWORD" -e admin@lab.local -f Day -l Lab
+        fi
+        exec airflow webserver
+    volumes: [./infra/airflow/dags:/opt/airflow/dags:ro, airflow-logs:/opt/airflow/logs]
+    networks: [core-net]
+    ports: ["127.0.0.1:28102:8080"]
+    mem_limit: 1300m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+
+  scheduler:
+    <<: *airflow
+    ports: []
+    command: scheduler
+    mem_limit: 1600m
+    depends_on:
+      airflow: {condition: service_healthy}
+      pipeline: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8974/health"]
+
+  mcp-data:
+    <<: *service
+    command: [mcp_server:app]
+    ports: ["127.0.0.1:28112:8000"]
+    environment:
+      SERVER: data
+      DB: postgresql://agent_app:${APP_DB_PASSWORD}@postgres/capstone
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN}
+      JWT_SECRET: ${JWT_SECRET}
+
+  mcp-knowledge:
+    <<: *service
+    command: [mcp_server:app]
+    ports: ["127.0.0.1:28113:8000"]
+    environment:
+      SERVER: knowledge
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      EMBED_KEY: ${KNOWLEDGE_EMBED_KEY}
+      JWT_SECRET: ${JWT_SECRET}
+
+  mcp-actions:
+    <<: *service
+    command: [mcp_server:app]
+    ports: ["127.0.0.1:28114:8000"]
+    environment:
+      SERVER: actions
+      DB: postgresql://agent_app:${APP_DB_PASSWORD}@postgres/capstone
+      JWT_SECRET: ${JWT_SECRET}
+      APPROVAL_SECRET: ${APPROVAL_SECRET}
+
+networks:
+  core-net:
+  agents-net:
+  models:
+    internal: true
+volumes:
+  pg:
+  objects:
+  qdrant:
+  kafka:
+  airflow-logs:
