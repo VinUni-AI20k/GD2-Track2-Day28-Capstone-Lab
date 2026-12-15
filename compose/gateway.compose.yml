@@ -1,0 +1,91 @@
+# Fragment compose của vai Gateway/MCP/A2A. Ghép vào compose gốc của Platform:
+#   docker compose -f compose.yml -f compose/gateway.compose.yml --profile agents up -d
+# Giả định compose gốc định nghĩa: networks core-net, agents-net, models; service postgres, qdrant, pipeline,
+# vllm-embedding; các biến trong .env/.llm.env (xem docs/GATEWAY-MCP-A2A.md).
+x-mcp-common: &mcp-common
+  restart: unless-stopped
+  networks: [agents-net, core-net]
+  mem_limit: 384m
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+    interval: 10s
+    timeout: 5s
+    retries: 6
+    start_period: 10s
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.111.0
+    profiles: [agents]
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    env_file: [.llm.env]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?}
+      LITELLM_DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD:?}@postgres:5432/litellm
+      LANGFUSE_OTEL_HOST: ${LANGFUSE_OTEL_HOST:-http://langfuse-web:3000}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+    volumes: ["./gateway/litellm/config.yaml:/app/config.yaml:ro"]
+    ports: ["127.0.0.1:28108:4000"]
+    networks: [agents-net, core-net, models]
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    depends_on:
+      postgres: {condition: service_healthy}
+      vllm-embedding: {condition: service_healthy}
+
+  mcp-data:
+    <<: *mcp-common
+    profiles: [agents]
+    build: {context: ./services, dockerfile: mcp-data/Dockerfile}
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?}
+      DATABASE_URL: postgresql://agent_app:${APP_DB_PASSWORD:?}@postgres:5432/capstone
+      PIPELINE_URL: http://pipeline:8000
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN:?}
+    ports: ["127.0.0.1:28112:8000"]
+    depends_on: {postgres: {condition: service_healthy}}
+
+  mcp-knowledge:
+    <<: *mcp-common
+    profiles: [agents]
+    build: {context: ./services, dockerfile: mcp-knowledge/Dockerfile}
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?}
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?}
+      LITELLM_URL: http://litellm:4000
+      LITELLM_API_KEY: ${MCP_KNOWLEDGE_LLM_KEY:?}     # virtual key (create_keys.sh), chỉ cần alias embed
+    ports: ["127.0.0.1:28113:8000"]
+    depends_on: {litellm: {condition: service_healthy}}
+
+  mcp-actions:
+    <<: *mcp-common
+    profiles: [agents]
+    build: {context: ./services, dockerfile: mcp-actions/Dockerfile}
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?}
+      DATABASE_URL: postgresql://agent_app:${APP_DB_PASSWORD:?}@postgres:5432/capstone
+    ports: ["127.0.0.1:28114:8000"]
+    depends_on: {postgres: {condition: service_healthy}}
+
+  research-agent:
+    <<: *mcp-common
+    profiles: [agents]
+    build: {context: ./services, dockerfile: research-agent/Dockerfile}
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?}
+      A2A_TOKEN: ${A2A_TOKEN:?}
+      MCP_KNOWLEDGE_URL: http://mcp-knowledge:8000/mcp
+      LITELLM_URL: http://litellm:4000
+      LITELLM_API_KEY: ${RESEARCH_AGENT_LLM_KEY:?}
+      PUBLIC_URL: http://research-agent:8000
+    ports: ["127.0.0.1:28111:8000"]
+    depends_on:
+      mcp-knowledge: {condition: service_healthy}

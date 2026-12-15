@@ -1,0 +1,9 @@
+# CP4 (phần Gateway/MCP/A2A) - chạy cô lập, LiteLLM và pipeline là bản GIẢ; chưa phải CP4 trên hệ đầy đủ
+# 2026-12-15T09:03:53Z  máy: Tào Quang Vinh
+
+## unit
+......................................                                   [100%]
+38 passed in 2.86s
+
+## integration (Postgres+Qdrant thật, verbose)
+============================= 12 passed in 24.09s =============================
