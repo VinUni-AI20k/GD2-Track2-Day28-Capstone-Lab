@@ -1,0 +1,213 @@
+rule_files:
+  - ../../observability/prometheus/rules/slo.yaml
+evaluation_interval: 10s
+tests:
+  - name: idle system with successful no-change bronze polls stays healthy
+    interval: 1m
+    input_series:
+      - series: 'day28_pipeline_steps_total{job="pipeline",step="bronze",outcome="ok"}'
+        values: 0+1x30
+      - series: 'day28_pipeline_published_seconds{job="pipeline"}'
+        values: 1+0x30
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AgentAvailabilityLow
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: AgentLatencyHigh
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PipelineStalled
+        exp_alerts: []
+    promql_expr_test:
+      - expr: day28:agent_availability:ratio1h
+        eval_time: 20m
+        exp_samples: []
+
+  - name: initialized zero counters do not claim 100 percent availability or alert
+    interval: 1m
+    input_series:
+      - series: 'day28_agent_chats_total{job="agent-api",outcome="ok"}'
+        values: 0+0x30
+      - series: 'day28_agent_chats_total{job="agent-api",outcome="error"}'
+        values: 0+0x30
+      - series: 'day28_agent_chat_seconds_count{job="agent-api"}'
+        values: 0+0x30
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AgentAvailabilityLow
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: AgentLatencyHigh
+        exp_alerts: []
+    promql_expr_test:
+      - expr: day28:agent_availability:ratio1h
+        eval_time: 20m
+        exp_samples: []
+
+  - name: low traffic gates both agent alerts
+    interval: 1m
+    input_series:
+      - series: 'day28_agent_chats_total{job="agent-api",outcome="ok"}'
+        values: 0+0x20
+      - series: 'day28_agent_chats_total{job="agent-api",outcome="error"}'
+        values: 0 1+0x19
+      - series: 'day28_agent_chat_seconds_bucket{job="agent-api",le="20"}'
+        values: 0+0x20
+      - series: 'day28_agent_chat_seconds_bucket{job="agent-api",le="30"}'
+        values: 0 1+0x19
+      - series: 'day28_agent_chat_seconds_bucket{job="agent-api",le="+Inf"}'
+        values: 0 1+0x19
+      - series: 'day28_agent_chat_seconds_count{job="agent-api"}'
+        values: 0 1+0x19
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: AgentAvailabilityLow
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: AgentLatencyHigh
+        exp_alerts: []
+
+  - name: enough failed chats trigger availability alert
+    interval: 1m
+    input_series:
+      - series: 'day28_agent_chats_total{job="agent-api",outcome="ok"}'
+        values: 0+9x20
+      - series: 'day28_agent_chats_total{job="agent-api",outcome="error"}'
+        values: 0+1x20
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AgentAvailabilityLow
+        exp_alerts:
+          - exp_labels: {severity: warning, component: agent}
+            exp_annotations:
+              summary: Agent availability below 99%
+              description: At least 10 chats in one hour; successful share is below 99%. Inspect agent errors and Langfuse traces.
+    promql_expr_test:
+      - expr: day28:agent_availability:ratio1h
+        eval_time: 10m
+        exp_samples:
+          - labels: '{__name__="day28:agent_availability:ratio1h"}'
+            value: 0.9
+
+  - name: all failed chats still alert when no ok label exists yet
+    interval: 1m
+    input_series:
+      - series: 'day28_agent_chats_total{job="agent-api",outcome="error"}'
+        values: 0+10x20
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AgentAvailabilityLow
+        exp_alerts:
+          - exp_labels: {severity: warning, component: agent}
+            exp_annotations:
+              summary: Agent availability below 99%
+              description: At least 10 chats in one hour; successful share is below 99%. Inspect agent errors and Langfuse traces.
+    promql_expr_test:
+      - expr: day28:agent_availability:ratio1h
+        eval_time: 10m
+        exp_samples:
+          - labels: '{__name__="day28:agent_availability:ratio1h"}'
+            value: 0
+
+  - name: enough slow chats trigger latency alert
+    interval: 1m
+    input_series:
+      - series: 'day28_agent_chat_seconds_bucket{job="agent-api",le="20"}'
+        values: 0+0x20
+      - series: 'day28_agent_chat_seconds_bucket{job="agent-api",le="30"}'
+        values: 0+10x20
+      - series: 'day28_agent_chat_seconds_bucket{job="agent-api",le="+Inf"}'
+        values: 0+10x20
+      - series: 'day28_agent_chat_seconds_count{job="agent-api"}'
+        values: 0+10x20
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AgentLatencyHigh
+        exp_alerts:
+          - exp_labels: {severity: warning, component: agent}
+            exp_annotations:
+              summary: Agent p95 latency exceeds 20 seconds
+              description: At least 5 chats in five minutes. Compare agent and LiteLLM latency panels.
+
+  - name: stopped bronze counter triggers and recovers
+    interval: 10s
+    input_series:
+      - series: 'day28_pipeline_steps_total{job="pipeline",step="bronze",outcome="ok"}'
+        values: 0+0x108 1+1x30
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PipelineStalled
+        exp_alerts: []
+      - eval_time: 17m
+        alertname: PipelineStalled
+        exp_alerts:
+          - exp_labels: {severity: critical, component: pipeline}
+            exp_annotations:
+              summary: No successful bronze heartbeat
+              description: Check the Airflow schedule, pipeline health and scrape authentication. Unchanged Gold alone is not a failure.
+      - eval_time: 19m
+        alertname: PipelineStalled
+        exp_alerts: []
+
+  - name: missing heartbeat also triggers after startup grace
+    interval: 10s
+    input_series: []
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PipelineStalled
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: PipelineStalled
+        exp_alerts:
+          - exp_labels: {severity: critical, component: pipeline}
+            exp_annotations:
+              summary: No successful bronze heartbeat
+              description: Check the Airflow schedule, pipeline health and scrape authentication. Unchanged Gold alone is not a failure.
+
+  - name: contract failures trigger then expire from the window
+    interval: 1m
+    input_series:
+      - series: 'day28_pipeline_steps_total{job="pipeline",step="contract",outcome="failed"}'
+        values: 0 0 1+0x25
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: PipelineErrors
+        exp_alerts:
+          - exp_labels: {severity: warning, component: pipeline}
+            exp_annotations:
+              summary: Pipeline errors during the last 10 minutes
+              description: Inspect Airflow tasks and contract/quarantine reports. HTTP 422 must not be retried.
+      - eval_time: 20m
+        alertname: PipelineErrors
+        exp_alerts: []
+
+  - name: scrape failure waits one minute and clears on recovery
+    interval: 10s
+    input_series:
+      - series: 'up{job="pipeline",instance="pipeline:8000"}'
+        values: 0+0x18 1+0x12
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: ScrapeDown
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: ScrapeDown
+        exp_alerts:
+          - exp_labels: {severity: critical, component: scrape, job: pipeline, instance: 'pipeline:8000'}
+            exp_annotations:
+              summary: 'Scrape failed: pipeline'
+              description: 'Target pipeline:8000 has been down for one minute. Check service, network, port and credentials.'
+      - eval_time: 4m
+        alertname: ScrapeDown
+        exp_alerts: []
+
+  - name: heartbeat counter reset does not cause a false stall
+    interval: 10s
+    input_series:
+      - series: 'day28_pipeline_steps_total{job="pipeline",step="bronze",outcome="ok"}'
+        values: 0+1x60 0+1x60
+    alert_rule_test:
+      - eval_time: 19m
+        alertname: PipelineStalled
+        exp_alerts: []

@@ -1,0 +1,10 @@
+<clickhouse>
+    <!-- Leave room inside the 3 GiB container limit. No ZooKeeper cluster in this lab. -->
+    <max_server_memory_usage>2147483648</max_server_memory_usage>
+    <max_thread_pool_size>1000</max_thread_pool_size>
+    <logger>
+        <level>warning</level>
+        <size>20M</size>
+        <count>3</count>
+    </logger>
+</clickhouse>
