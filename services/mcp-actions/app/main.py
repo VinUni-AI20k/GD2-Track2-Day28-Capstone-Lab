@@ -1,6 +1,6 @@
+import hashlib
 import os
 import re
-import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -11,6 +11,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 
 ACCOUNT_ID_RE = re.compile(r"^C-\d+$")
+MAX_CREDIT_VND = 5_000_000_000
 
 TOOL_CALLS_TOTAL = Counter(
     "vin_mcp_actions_calls_total",
@@ -66,9 +67,9 @@ def create_credit_request(
     if not ACCOUNT_ID_RE.match(account_id):
         TOOL_CALLS_TOTAL.labels(tool="create_credit_request", outcome="invalid").inc()
         raise ValueError("account_id must match C-<digits>")
-    if requested_vnd <= 0:
+    if requested_vnd <= 0 or requested_vnd > MAX_CREDIT_VND:
         TOOL_CALLS_TOTAL.labels(tool="create_credit_request", outcome="invalid").inc()
-        raise ValueError("requested_vnd must be > 0")
+        raise ValueError(f"requested_vnd must be between 1 and {MAX_CREDIT_VND}")
     if not reason or not reason.strip():
         TOOL_CALLS_TOTAL.labels(tool="create_credit_request", outcome="invalid").inc()
         raise ValueError("reason must not be empty")
@@ -76,7 +77,9 @@ def create_credit_request(
         TOOL_CALLS_TOTAL.labels(tool="create_credit_request", outcome="invalid").inc()
         raise ValueError("idempotency_key must be at least 8 characters")
 
-    req_id = f"R-{uuid.uuid4().hex[:8].upper()}"
+    digest = hashlib.sha256(idempotency_key.strip().encode("utf-8")).digest()
+    req_num = int.from_bytes(digest[:4], "big") % 100_000_000
+    req_id = f"R-{req_num:08d}"
 
     with psycopg.connect(_get_pg_dsn()) as conn:
         with conn.cursor() as cur:

@@ -73,7 +73,7 @@ class ResumeRequest(BaseModel):
 
 class ToolCallRequest(BaseModel):
     tool: str
-    arguments: dict[str, Any] = Field(default_factory=dict)
+    args: dict[str, Any] = Field(default_factory=dict)
 
 
 def _auth_user(authorization: str | None) -> tuple[dict[str, Any], str]:
@@ -127,10 +127,10 @@ async def direct_tool_call(
         raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     if req.tool == "run_python":
-        return {"result": await call_sandbox(req.arguments.get("code", ""))}
+        return {"tool": req.tool, "result": await call_sandbox(req.args.get("code", ""))}
     if req.tool == "ask_research_agent":
-        return {"result": await call_research_agent(req.arguments.get("question", ""))}
-    return {"result": await call_mcp_tool(req.tool, req.arguments, token)}
+        return {"tool": req.tool, "result": await call_research_agent(req.args.get("question", ""))}
+    return {"tool": req.tool, "result": await call_mcp_tool(req.tool, req.args, token)}
 
 
 async def _run_agent_turn(

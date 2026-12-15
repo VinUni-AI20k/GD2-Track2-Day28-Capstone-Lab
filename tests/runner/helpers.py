@@ -42,7 +42,7 @@ def tools_call(token: str, tool: str, arguments: dict[str, Any]) -> httpx.Respon
     return httpx.post(
         f"{AGENT_API_URL}/tools/call",
         headers={"Authorization": f"Bearer {token}"},
-        json={"tool": tool, "arguments": arguments},
+        json={"tool": tool, "args": arguments},
         timeout=30.0,
     )
 
