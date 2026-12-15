@@ -3,6 +3,10 @@ model_list:
     litellm_params:
       model: os.environ/LLM_MODEL
       api_key: os.environ/LLM_API_KEY
+      # Nếu spend của alias `llm` luôn bằng 0 (mô hình chưa có trong bảng giá nội bộ, xem TROUBLESHOOTING),
+      # khai giá theo bảng giá nhà cung cấp rồi bỏ dấu #. Không đoán giá: báo cáo chi phí lấy từ số này.
+      # input_cost_per_token: 0.0000004
+      # output_cost_per_token: 0.0000016
   - model_name: embed
     litellm_params:
       model: openai/embed

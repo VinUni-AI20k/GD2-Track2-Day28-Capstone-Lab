@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import json
 import os
 import re
 
@@ -19,11 +20,12 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from vin_common import auth
+from auth import issue
 
 A2A_TASKS = Counter("day28_a2a_tasks_total", "Tác vụ A2A theo kết quả", ["outcome"])
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://research-agent:8000")
 MAX_QUESTION = 1000
+SNIPPET_CHARS = 700
 
 SYSTEM_PROMPT = (
     "Bạn là trợ lý nghiên cứu chính sách nội bộ. Chỉ dùng các tài liệu được cung cấp trong khối <tai_lieu>. "
@@ -37,7 +39,7 @@ def _mcp_url() -> str:
 
 
 async def search_documents(question: str, top_k: int = 4) -> list[dict]:
-    token = auth.issue("research-agent", "research", ttl=120)
+    token = issue("research-agent", "research", ttl=120)
     async with streamablehttp_client(_mcp_url(), headers={"Authorization": f"Bearer {token}"}) as (r, w, _):
         async with ClientSession(r, w) as session:
             await session.initialize()
@@ -45,16 +47,30 @@ async def search_documents(question: str, top_k: int = 4) -> list[dict]:
     if res.isError:
         text = " ".join(getattr(c, "text", "") for c in res.content)
         raise RuntimeError(f"search_documents lỗi: {text[:200]}")
-    data = res.structuredContent or {}
-    return data.get("results", [])
+    return _parse_hits(res)
+
+
+def _parse_hits(res) -> list[dict]:
+    """mcp-knowledge trả list payload tài liệu: mỗi phần tử là một khối text JSON (hoặc nằm trong structuredContent)."""
+    structured = getattr(res, "structuredContent", None)
+    if isinstance(structured, dict) and isinstance(structured.get("result"), list):
+        items = structured["result"]
+    else:
+        items = []
+        for block in res.content:
+            try:
+                items.append(json.loads(block.text))
+            except (AttributeError, ValueError):
+                continue
+    return [i for i in items if isinstance(i, dict) and i.get("doc_id")]
 
 
 async def summarize(question: str, hits: list[dict]) -> str:
-    context = "\n\n".join(f"[{h['doc_id']}] {h['title']}\n{h['snippet']}" for h in hits)
+    context = "\n\n".join(f"[{h['doc_id']}] {h.get('title', '')}\n{(h.get('content') or '')[:SNIPPET_CHARS]}" for h in hits)
     async with httpx.AsyncClient(timeout=60) as client:
         resp = await client.post(
             f"{os.environ.get('LITELLM_URL', 'http://litellm:4000')}/v1/chat/completions",
-            headers={"Authorization": f"Bearer {os.environ.get('LITELLM_API_KEY', '')}"},
+            headers={"Authorization": f"Bearer {os.environ.get('RESEARCH_LLM_KEY', '')}"},
             json={"model": os.environ.get("LLM_ALIAS", "llm"), "temperature": 0, "max_tokens": 1500,
                   "messages": [{"role": "system", "content": SYSTEM_PROMPT},
                                {"role": "user", "content": f"<tai_lieu>\n{context}\n</tai_lieu>\n\nCâu hỏi: {question}"}]},
@@ -123,7 +139,7 @@ class A2AAuthMiddleware:
         if scope["type"] == "http" and scope["method"] != "GET":
             expected = os.environ.get("A2A_TOKEN", "")
             headers = {k.decode().lower(): v.decode() for k, v in scope["headers"]}
-            given = auth.bearer_from_header(headers.get("authorization")) or ""
+            given = headers.get("authorization", "")[7:] if headers.get("authorization", "").startswith("Bearer ") else ""
             if not expected or not hmac.compare_digest(given.encode(), expected.encode()):
                 resp = JSONResponse({"error": "cần bearer A2A_TOKEN"}, status_code=401,
                                     headers={"WWW-Authenticate": "Bearer"})
