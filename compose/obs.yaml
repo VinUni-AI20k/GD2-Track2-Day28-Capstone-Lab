@@ -117,6 +117,7 @@ services:
     restart: unless-stopped
     environment:
       <<: *langfuse-env
+      HOSTNAME: 0.0.0.0   # mac dinh nghe tren IP container, healthcheck 127.0.0.1 that bai
     mem_limit: 1536m
     security_opt: [no-new-privileges:true]
     networks: [obs-net, core-net]
