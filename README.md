@@ -2,7 +2,7 @@
 
 Nhóm 3–6 người dựng lại **toàn bộ** một nền tảng "trợ lý dữ liệu nội bộ" chạy bằng Docker Compose trên laptop, rồi nộp **link repo công khai** lên LMS.
 
-> Repo này **không chứa code chạy được**. Chỉ có đặc tả, pseudo code, hướng dẫn, bộ test chấp nhận (mô tả) và rubric. Compose, Dockerfile, SQL, Python, YAML cấu hình: nhóm tự viết.
+> Repo chứa code chạy được bằng Docker Compose (`make up`); phần đặc tả, hướng dẫn và rubric nằm ở các thư mục `docs/`, `guides/`, `tests/`. Xem mục "Chạy nhanh" bên dưới.
 
 ## Bài toán
 
