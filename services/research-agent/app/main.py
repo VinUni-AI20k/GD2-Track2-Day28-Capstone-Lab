@@ -1,9 +1,10 @@
 import hmac
 import os
+from typing import Any
 
-import httpx
 from authz import issue_token
 from fastapi import FastAPI, Header, HTTPException, Response
+from mcpgw import call_tool
 from openai import AsyncOpenAI
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from pydantic import BaseModel, Field
@@ -36,30 +37,16 @@ def _verify_a2a_token(authorization: str | None) -> None:
         raise HTTPException(status_code=401, detail="Invalid A2A token")
 
 
-async def _search_knowledge(question: str, jwt_token: str) -> list[dict]:
+async def _search_knowledge(question: str, jwt_token: str) -> Any:
     """Call mcp-knowledge search_documents via LiteLLM /mcp endpoint."""
-    payload = {
-        "jsonrpc": "2.0",
-        "id": 1,
-        "method": "tools/call",
-        "params": {
-            "name": "search_documents",
-            "arguments": {"query": question, "top_k": 4},
-        },
-    }
-    headers = {
-        "Authorization": f"Bearer {LITELLM_API_KEY}",
-        "x-mcp-mcp-knowledge-authorization": f"Bearer {jwt_token}",
-        "Content-Type": "application/json",
-    }
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        resp = await client.post(f"{LITELLM_BASE_URL}/mcp", json=payload, headers=headers)
-        resp.raise_for_status()
-        data = resp.json()
-    result = data.get("result", {})
-    if isinstance(result, dict) and "content" in result:
-        return result["content"]
-    return result if isinstance(result, list) else []
+    return await call_tool(
+        LITELLM_BASE_URL,
+        LITELLM_API_KEY,
+        jwt_token,
+        "search_documents",
+        {"query": question, "top_k": 4},
+        timeout=20.0,
+    )
 
 
 @app.get("/health")

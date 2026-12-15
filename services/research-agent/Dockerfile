@@ -3,7 +3,8 @@ FROM python:3.12-slim
 WORKDIR /app
 
 COPY libs/authz /libs/authz
-RUN pip install --no-cache-dir /libs/authz
+COPY libs/mcpgw /libs/mcpgw
+RUN pip install --no-cache-dir /libs/authz /libs/mcpgw
 
 COPY services/research-agent/pyproject.toml /app/pyproject.toml
 RUN pip install --no-cache-dir .

@@ -10,7 +10,9 @@ from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.prebuilt import create_react_agent
 from langgraph.types import Command
+from mcpgw import McpGatewayError, McpToolError
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, Field
 
@@ -44,7 +46,13 @@ async def lifespan(_app: FastAPI):
     global _pool, _checkpointer
     dsn = os.environ.get("AGENT_STATE_PG_DSN", "")
     if dsn:
-        _pool = AsyncConnectionPool(conninfo=dsn, max_size=10, open=False)
+        _pool = AsyncConnectionPool(
+            conninfo=dsn,
+            max_size=10,
+            open=False,
+            # setup() runs CREATE INDEX CONCURRENTLY, which cannot run inside a transaction.
+            kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        )
         await _pool.open()
         _checkpointer = AsyncPostgresSaver(_pool)
         await _checkpointer.setup()
@@ -130,7 +138,15 @@ async def direct_tool_call(
         return {"tool": req.tool, "result": await call_sandbox(req.args.get("code", ""))}
     if req.tool == "ask_research_agent":
         return {"tool": req.tool, "result": await call_research_agent(req.args.get("question", ""))}
-    return {"tool": req.tool, "result": await call_mcp_tool(req.tool, req.args, token)}
+    try:
+        return {"tool": req.tool, "result": await call_mcp_tool(req.tool, req.args, token)}
+    except McpToolError as exc:
+        if exc.forbidden:
+            TOOL_DENIED_TOTAL.labels(tool=req.tool, role=role).inc()
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except McpGatewayError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 async def _run_agent_turn(

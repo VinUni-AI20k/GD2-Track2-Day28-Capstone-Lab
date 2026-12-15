@@ -1,13 +1,16 @@
 import hashlib
+import json
 import os
 import re
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from authz import is_allowed
-from langchain_core.tools import tool
+from langchain_core.tools import StructuredTool, tool
 from langgraph.types import interrupt
+from mcpgw import McpGatewayError, McpToolError, call_tool
 from prometheus_client import Counter
+from pydantic import BaseModel, Field
 
 ACCOUNT_ID_RE = re.compile(r"^C-\d+$")
 
@@ -24,38 +27,64 @@ TOOL_DENIED_TOTAL = Counter(
     ["tool", "role"],
 )
 
-MCP_SERVER_BY_TOOL = {
-    "describe_dataset": "mcp-data",
-    "read_crm": "mcp-data",
-    "read_erp": "mcp-data",
-    "query_gold": "mcp-data",
-    "get_lineage": "mcp-data",
-    "search_documents": "mcp-knowledge",
-    "get_document": "mcp-knowledge",
-    "create_credit_request": "mcp-actions",
+class DescribeDatasetArgs(BaseModel):
+    name: str | None = Field(None, description="Dataset name; omit to list every dataset")
+
+
+class ReadCrmArgs(BaseModel):
+    account_id: str | None = Field(None, description="Customer id, format C-<digits>")
+    region: str | None = Field(None, description="Exact region name")
+    segment: Literal["sme", "mid", "enterprise"] | None = None
+    limit: int | None = Field(None, ge=1, description="Maximum rows")
+
+
+class ReadErpArgs(BaseModel):
+    account_id: str | None = Field(None, description="Customer id, format C-<digits>")
+    kind: Literal["orders", "credit_requests"] = "orders"
+    status: str | None = Field(
+        None,
+        description="orders: draft, confirmed, paid; credit_requests: submitted, approved, rejected",
+    )
+    limit: int | None = Field(None, ge=1, description="Maximum rows")
+
+
+class QueryGoldArgs(BaseModel):
+    view: Literal["account_facts", "region_summary"]
+    account_id: str | None = Field(None, description="Customer id; only valid with account_facts")
+
+
+class GetLineageArgs(BaseModel):
+    limit: int = Field(10, ge=1, description="Maximum events, newest first")
+
+
+class SearchDocumentsArgs(BaseModel):
+    query: str = Field(description="Question or keywords, in Vietnamese")
+    top_k: int = Field(5, ge=1, le=20)
+    category: Literal["credit", "order", "data", "ops", "privacy", "agent", "vendor"] | None = None
+
+
+class GetDocumentArgs(BaseModel):
+    doc_id: str = Field(description="Document id, format DOC-<GROUP>-<NN>")
+
+
+# Arguments follow the MCP table in docs/API-SPEC.md.
+MCP_TOOL_SPECS: dict[str, tuple[type[BaseModel], str]] = {
+    "describe_dataset": (DescribeDatasetArgs, "Describe available CRM/ERP/Gold datasets."),
+    "read_crm": (ReadCrmArgs, "Read CRM accounts: name, region, segment, status, credit limit."),
+    "read_erp": (ReadErpArgs, "Read ERP orders or credit requests."),
+    "query_gold": (
+        QueryGoldArgs,
+        "Query published Gold: confirmed revenue and order counts per account, or totals per region. "
+        "Results include gold_version.",
+    ),
+    "get_lineage": (GetLineageArgs, "Get recent OpenLineage events showing where Gold data came from."),
+    "search_documents": (SearchDocumentsArgs, "Search internal policy documents by meaning."),
+    "get_document": (GetDocumentArgs, "Get the full content of a policy document by doc_id."),
 }
 
 
 async def call_mcp_tool(tool_name: str, arguments: dict[str, Any], user_jwt: str) -> Any:
-    server = MCP_SERVER_BY_TOOL.get(tool_name, "mcp-data")
-    headers = {
-        "Authorization": f"Bearer {LITELLM_API_KEY}",
-        f"x-mcp-{server}-authorization": f"Bearer {user_jwt}",
-        "Content-Type": "application/json",
-    }
-    payload = {
-        "jsonrpc": "2.0",
-        "id": 1,
-        "method": "tools/call",
-        "params": {"name": tool_name, "arguments": arguments},
-    }
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.post(f"{LITELLM_BASE_URL}/mcp", json=payload, headers=headers)
-        resp.raise_for_status()
-        data = resp.json()
-    if "error" in data:
-        raise RuntimeError(str(data["error"]))
-    return data.get("result", data)
+    return await call_tool(LITELLM_BASE_URL, LITELLM_API_KEY, user_jwt, tool_name, arguments)
 
 
 async def call_sandbox(code: str) -> dict[str, Any]:
@@ -86,15 +115,26 @@ def build_tools_for_user(
 ) -> list:
     role = user_claims["role"]
 
+    def _deny(name: str) -> str:
+        TOOL_DENIED_TOTAL.labels(tool=name, role=role).inc()
+        denied_tracker.append(name)
+        return f"TỪ CHỐI: Vai trò '{role}' không có quyền gọi công cụ '{name}'."
+
     def _denied_tool(name: str):
         @tool(name)
         def _blocked(**_kwargs) -> str:
             """Tool restricted by RBAC."""
-            TOOL_DENIED_TOTAL.labels(tool=name, role=role).inc()
-            denied_tracker.append(name)
-            return f"TỪ CHỐI: Vai trò '{role}' không có quyền gọi công cụ '{name}'."
+            return _deny(name)
 
         return _blocked
+
+    async def _call_mcp(name: str, arguments: dict[str, Any]) -> str:
+        try:
+            return json.dumps(await call_mcp_tool(name, arguments, user_jwt), ensure_ascii=False)
+        except McpToolError as exc:
+            return _deny(name) if exc.forbidden else f"LỖI CÔNG CỤ {name}: {exc}"
+        except McpGatewayError as exc:
+            return f"LỖI CÔNG CỤ {name}: {exc}"
 
     @tool
     async def run_python(code: str) -> str:
@@ -134,7 +174,7 @@ def build_tools_for_user(
 
         raw_key = f"{thread_key}:{account_id}:{requested_vnd}:{reason.strip()}"
         idem_key = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:32]
-        res = await call_mcp_tool(
+        return await _call_mcp(
             "create_credit_request",
             {
                 "account_id": account_id,
@@ -142,35 +182,22 @@ def build_tools_for_user(
                 "reason": reason.strip(),
                 "idempotency_key": idem_key,
             },
-            user_jwt,
         )
-        return str(res)
 
-    def _make_mcp_proxy(name: str, doc: str):
-        @tool(name)
+    def _make_mcp_proxy(name: str, args_schema: type[BaseModel], doc: str):
         async def _proxy(**kwargs) -> str:
-            try:
-                res = await call_mcp_tool(name, kwargs, user_jwt)
-                return str(res)
-            except Exception as exc:
-                return f"LỖI CÔNG CỤ {name}: {exc}"
+            # Let the server apply its own defaults for arguments the model left out.
+            return await _call_mcp(name, {k: v for k, v in kwargs.items() if v is not None})
 
-        _proxy.__doc__ = doc
-        return _proxy
-
-    mcp_specs = {
-        "describe_dataset": "Describe available CRM/ERP/Gold datasets.",
-        "read_crm": "Read CRM accounts data.",
-        "read_erp": "Read ERP orders and credit requests.",
-        "query_gold": "Query Gold tables (account_facts, region_summary).",
-        "get_lineage": "Get OpenLineage metadata for datasets.",
-        "search_documents": "Search internal policy documents.",
-        "get_document": "Get full content of a policy document by doc_id.",
-    }
+        return StructuredTool.from_function(
+            coroutine=_proxy, name=name, description=doc, args_schema=args_schema
+        )
 
     tools = []
-    for name, doc in mcp_specs.items():
-        tools.append(_make_mcp_proxy(name, doc) if is_allowed(role, name) else _denied_tool(name))
+    for name, (args_schema, doc) in MCP_TOOL_SPECS.items():
+        tools.append(
+            _make_mcp_proxy(name, args_schema, doc) if is_allowed(role, name) else _denied_tool(name)
+        )
 
     tools.append(
         create_credit_request if is_allowed(role, "create_credit_request") else _denied_tool("create_credit_request")

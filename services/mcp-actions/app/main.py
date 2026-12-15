@@ -8,6 +8,7 @@ import psycopg
 from authz import AuthError, ForbiddenError, require, verify_token
 from fastapi import FastAPI, Response
 from mcp.server.fastmcp import Context, FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 
 ACCOUNT_ID_RE = re.compile(r"^C-\d+$")
@@ -24,7 +25,15 @@ TOOL_DENIED_TOTAL = Counter(
     ["tool", "role"],
 )
 
-mcp = FastMCP("mcp-actions", stateless_http=True)
+mcp = FastMCP(
+    "mcp-actions",
+    stateless_http=True,
+    json_response=True,
+    # By default FastMCP only accepts localhost Host headers and answers 421 to other containers.
+    transport_security=TransportSecuritySettings(
+        allowed_hosts=["mcp-actions:28114", "127.0.0.1:28114", "localhost:28114"],
+    ),
+)
 
 
 def _get_pg_dsn() -> str:
