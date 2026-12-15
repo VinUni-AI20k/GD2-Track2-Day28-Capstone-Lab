@@ -2,7 +2,7 @@
 
 Nhóm 3–6 người dựng lại **toàn bộ** một nền tảng "trợ lý dữ liệu nội bộ" chạy bằng Docker Compose trên laptop, rồi nộp **link repo công khai** lên LMS.
 
-Nhánh `CP1` triển khai phần hạ tầng lõi. Đặc tả, pseudocode và các case chấp nhận bên dưới vẫn là hướng dẫn cho toàn bộ capstone.
+Repo đã triển khai hạ tầng lõi CP1 và luồng dữ liệu nguồn CP2. Đặc tả, pseudocode và các case chấp nhận bên dưới vẫn là hướng dẫn cho toàn bộ capstone.
 
 ## Chạy checkpoint CP1
 
@@ -20,8 +20,20 @@ make verify
 | MinIO S3 / Console | `127.0.0.1:28103` / `127.0.0.1:28104` |
 | Qdrant | `127.0.0.1:28107` |
 | LiteLLM | `127.0.0.1:28108` |
+| Debezium Connect (CP2) | `127.0.0.1:28115` |
 
 `make up-core` và `make verify-core` kiểm tra Postgres, MinIO và Qdrant. Khi chưa có khóa mô hình chat, dùng `make verify-embedding` sau `make up` để kiểm thử đường embedding nội bộ. Dùng `make status` để xem trạng thái và `make stop` để dừng các dịch vụ, giữ nguyên dữ liệu.
+
+## Chạy checkpoint CP2
+
+```bash
+make up-cp2
+make verify-cp2
+```
+
+`make up-cp2` sinh dữ liệu với seed mặc định `28`, nạp CRM/ERP vào Postgres trước khi đăng ký Debezium, và khởi động Kafka Connect. Kafka dùng địa chỉ `kafka:9092` trong mạng Docker. Tài liệu chính sách đã sinh nằm ở `.work/cp2-data/28/documents.json` để CP3 nạp vào Qdrant.
+
+Để thử seed khác, dùng Postgres và Kafka mới rồi đặt cùng giá trị `DATA_SEED` khi chạy hai lệnh. Seed được nạp một lần để các lần khởi động tiếp theo giữ được những thay đổi nguồn. Lệnh kiểm thử đối chiếu checksum, kiểm tra đủ ba snapshot, đo lúc một cập nhật hạn mức xuất hiện trên Kafka, rồi khôi phục hạn mức nguồn. Kết quả đạt được lưu vào [evidence/cp2-cdc.txt](evidence/cp2-cdc.txt).
 
 ## Bài toán
 
