@@ -1,0 +1,86 @@
+# cp1-core.txt — 2026-12-15T09:46:41Z — host Linux 6.6.87.2-microsoft-standard-WSL2 — git f76d319
+
+## Postgres
+/var/run/postgresql:5432 - accepting connections
+[PASS] pg_isready
+logical
+[PASS] wal_level=logical
+                             List of installed extensions
+  Name   | Version |   Schema   |                     Description                      
+---------+---------+------------+------------------------------------------------------
+ plpgsql | 1.0     | pg_catalog | PL/pgSQL procedural language
+ vector  | 1.0.0   | public     | vector data type and ivfflat and hnsw access methods
+(2 rows)
+
+[PASS] extension vector
+agent
+airflow
+capstone
+langfuse
+litellm
+[PASS] 5 database
+agent_app|f
+agent_state|f
+airflow|f
+cdc|t
+ingest|f
+langfuse|f
+litellm|f
+[PASS] 7 role tối thiểu quyền
+day28_publication|crm.accounts, erp.orders, erp.credit_requests
+
+## Object storage (S3, service minio = SeaweedFS)
+ Container vin-day28-minio-init-run-03914fa2d7bc Creating 
+ Container vin-day28-minio-init-run-03914fa2d7bc Created 
+bucket lake: đã có
+bucket artifacts: đã có
+bucket langfuse: đã có
+ Container vin-day28-minio-init-run-1c8b73e5a47d Creating 
+ Container vin-day28-minio-init-run-1c8b73e5a47d Created 
+[PASS] 3 bucket lake/artifacts/langfuse
+
+## Qdrant
+không api-key -> HTTP 401
+[PASS] Qdrant từ chối khi thiếu api-key
+có api-key -> HTTP 200
+[PASS] Qdrant chấp nhận api-key đúng
+
+## LiteLLM
+"I'm alive!"
+[PASS] LiteLLM /health/liveliness
+key sai -> HTTP 401
+[PASS] key sai -> 401
+["llm","embed"]
+{"model":null,"answer":null,"usage":null,"error":{"message":"litellm.APIError: APIError: OpenrouterException - {\"error\":{\"message\":\"Key limit exceeded (total limit). Manage it using https://openrouter.ai/workspaces/default/keys/64bcfd0fc761d8cd2a6aa5957d019b2ea0eabdac9db97acde4f61178f4547432 $0.00 of $0.00 used; does not reset. Limit: Per-API key limit.\",\"code\":403,\"metadata\":{\"limit_source\":\"openrouter_key_limit\",\"remedy_hint\":\"Raise or remove this API key's usage limit at https://openrouter.ai/workspaces/default/keys/64bcfd0fc761d8cd2a6aa5957d019b2ea0eabdac9db97acde4f61178f4547432, or use a key without a limit.\",\"scope\":\"key_limit\",\"limit_usd\":0,\"spend_usd\":0,\"resets_at\":null,\"manage_url\":\"https://openrouter.ai/workspaces/default/keys/64bcfd0fc761d8cd2a6aa5957d019b2ea0eabdac9db97acde4f61178f4547432\"}}}\n\nLiteLLM: model group 'llm' failed with the error above. No fallback was attempted.","type":"permission_error","param":null,"code":"403"}}
+[FAIL] chat qua alias llm trả lời được
+embed -> số chiều: [
+  384,
+  384
+], usage: {"completion_tokens":0,"prompt_tokens":19,"total_tokens":19,"completion_tokens_details":null,"prompt_tokens_details":null}
+[PASS] embedding đúng 384 chiều
+chờ LiteLLM ghi spend theo lô (~20s)...
+{"alias":"agent-api","models":["llm","embed"],"max_budget":1.0,"spend":0.0}
+{"alias":"pipeline","models":["embed"],"max_budget":0.1,"spend":0.0}
+[{"model":"openai/embed","model_group":"embed","spend":0.0,"total_tokens":529,"startTime":"2026-12-15T09:37:31.725000Z"},{"model":"openai/embed","model_group":"embed","spend":0.0,"total_tokens":816,"startTime":"2026-12-15T09:37:30.913000Z"},{"model":"openai/embed","model_group":"embed","spend":0.0,"total_tokens":1116,"startTime":"2026-12-15T09:37:28.529000Z"}]
+[PASS] spend log ghi nhận lời gọi embed
+
+## LiteLLM /metrics/
+litellm_accounting_pending 0.0
+litellm_accounting_parked 0.0
+litellm_accounting_oldest_pending_seconds 0.0
+litellm_accounting_batch_seconds_bucket{le="0.005"} 0.0
+litellm_accounting_batch_seconds_bucket{le="0.01"} 0.0
+litellm_accounting_batch_seconds_bucket{le="0.025"} 4.0
+litellm_accounting_batch_seconds_bucket{le="0.05"} 7.0
+litellm_accounting_batch_seconds_bucket{le="0.075"} 8.0
+litellm_accounting_batch_seconds_bucket{le="0.1"} 8.0
+litellm_accounting_batch_seconds_bucket{le="0.25"} 8.0
+litellm_accounting_batch_seconds_bucket{le="0.5"} 8.0
+litellm_accounting_batch_seconds_bucket{le="0.75"} 8.0
+[PASS] /metrics/ có chuỗi litellm_*
+
+## Embedding service (TEI) không publish cổng, chỉ ở mạng nội bộ models
+embedding running healthy ports=[]
+internal=true
+
+Kết quả: 13 PASS, 1 FAIL
