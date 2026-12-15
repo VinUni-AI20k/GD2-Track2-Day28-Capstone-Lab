@@ -3,6 +3,7 @@
 | Họ tên | MSSV | GitHub | Vai chính | Vai phụ |
 |---|---|---|---|---|
 | Nguyễn Trung Duy | 2A202603387 | duy321111 | Agent | _(điền)_ |
+| Trần Thị Lý | 2A202603404 | lytrann236 | Mô hình (Model Serving) | Cổng AI (LiteLLM) |
 
 Vai gợi ý (nhóm 3 người gộp bớt, nhóm 6 người tách riêng):
 - **Platform**: compose, mạng, volume, healthcheck, `make up`, secret/env.
