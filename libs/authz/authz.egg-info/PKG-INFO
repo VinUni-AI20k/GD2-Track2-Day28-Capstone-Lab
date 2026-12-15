@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: authz
+Version: 0.1.0
+Summary: Shared JWT and RBAC authorization library for Day 28 Capstone
+Requires-Python: >=3.11
+Requires-Dist: PyJWT>=2.8.0
