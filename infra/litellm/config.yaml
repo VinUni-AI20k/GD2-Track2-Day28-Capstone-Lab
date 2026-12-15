@@ -1,0 +1,51 @@
+# LiteLLM gateway (Anh Tu). Khoa/ten model lay tu bien moi truong (.llm.env), KHONG ghi vao YAML.
+model_list:
+  # Alias chat duy nhat `llm`: nhom tu chon model qua LLM_MODEL (vd openrouter/anthropic/claude-haiku-4.5)
+  - model_name: llm
+    litellm_params:
+      model: os.environ/LLM_MODEL
+      api_key: os.environ/LLM_API_KEY
+    model_info:
+      # Gia tham khao cua Claude Haiku 4.5 (USD/token). Doi neu doi model, de spend duoc tinh dung.
+      input_cost_per_token: 0.000001
+      output_cost_per_token: 0.000005
+
+  # Alias embedding `embed`: vLLM / TEI chay cuc bo (mang `models`), chi phi 0, 384 chieu
+  - model_name: embed
+    litellm_params:
+      model: openai/embed
+      api_base: http://embedding:8000/v1
+      api_key: not-needed
+    model_info:
+      mode: embedding
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+
+litellm_settings:
+  success_callback: ["prometheus", "langfuse"]
+  failure_callback: ["prometheus", "langfuse"]
+  drop_params: true
+  request_timeout: 120
+  num_retries: 1
+  # v1.111 mac dinh doi xac thuc cho /metrics/ -> Prometheus bi 401. Metrics chi o mang noi bo + 127.0.0.1.
+  require_auth_for_metrics_endpoint: false
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+
+# 3 MCP server sau MOT endpoint /mcp. Ten server tao tien to ten tool (mcp_data-read_crm...).
+# JWT nguoi dung duoc chuyen tiep bang header  x-mcp-<ten-server>-authorization: Bearer <jwt>
+mcp_servers:
+  mcp_data:
+    url: http://mcp-data:8000/mcp
+    transport: http
+    description: "Doc CRM, ERP, Gold, lineage (chi doc)"
+  mcp_knowledge:
+    url: http://mcp-knowledge:8000/mcp
+    transport: http
+    description: "Tim kiem tai lieu chinh sach, loc theo vai tro"
+  mcp_actions:
+    url: http://mcp-actions:28114/mcp
+    transport: http
+    description: "Tao yeu cau nang han muc (idempotent)"

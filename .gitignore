@@ -5,6 +5,8 @@
 *.pem
 *.key
 volumes/
+.secrets/
+models/
 .work/
 __pycache__/
 *.pyc
@@ -23,3 +25,4 @@ __pycache__/
 .llm.env
 data-gen/out/
 /libs/authz/authz.egg-info
+compose.local.yaml

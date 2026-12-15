@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Sinh .env tu .env.example. Idempotent: chi dien o TRONG, khong bao gio ghi de gia tri da co.
+# Bo sung bien moi tu .env.example vao .env da co. Tao .llm.env mau neu chua co.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+TEMPLATE=.env.example
+ENVFILE=.env
+umask 077
+
+rand_hex() { openssl rand -hex "$1"; }
+
+[ -f "$TEMPLATE" ] || { echo "thieu $TEMPLATE" >&2; exit 1; }
+[ -f "$ENVFILE" ] || : > "$ENVFILE"
+
+# 1. them bien con thieu (giu nguyen thu tu va gia tri mac dinh cua template)
+while IFS= read -r line; do
+  [[ "$line" =~ ^([A-Z0-9_]+)= ]] || continue
+  key="${BASH_REMATCH[1]}"
+  grep -q "^${key}=" "$ENVFILE" || echo "$line" >> "$ENVFILE"
+done < "$TEMPLATE"
+
+# 2. sinh gia tri cho o trong
+gen_value() {
+  case "$1" in
+    *_LITELLM_KEY)                       echo "sk-$(rand_hex 16)" ;;
+    LANGFUSE_ENCRYPTION_KEY)             rand_hex 32 ;;            # 64 ky tu hex
+    LANGFUSE_INIT_PROJECT_PUBLIC_KEY)    echo "pk-lf-$(rand_hex 12)" ;;
+    LANGFUSE_INIT_PROJECT_SECRET_KEY)    echo "sk-lf-$(rand_hex 12)" ;;
+    *_PASSWORD|*_SECRET|*_SECRET_KEY|*_API_KEY|*_MASTER_KEY|*_TOKEN|*_SALT) rand_hex 16 ;;
+    *) return 1 ;;
+  esac
+}
+
+tmp="$(mktemp)"
+filled=0
+while IFS= read -r line; do
+  if [[ "$line" =~ ^([A-Z0-9_]+)=$ ]]; then
+    key="${BASH_REMATCH[1]}"
+    if val="$(gen_value "$key")"; then
+      line="${key}=${val}"; filled=$((filled+1))
+    fi
+  fi
+  printf '%s\n' "$line"
+done < "$ENVFILE" > "$tmp"
+mv "$tmp" "$ENVFILE"
+chmod 600 "$ENVFILE"
+
+# 2b. DSN cho agent: ghep tu mat khau role (chi dien khi con trong). DB/role theo docs/contracts/H1-postgres.md
+getv() { grep "^$1=" "$ENVFILE" | head -1 | cut -d= -f2-; }
+setv() { sed -i "s|^$1=\$|$1=$2|" "$ENVFILE"; }
+setv AGENT_APP_PG_DSN   "postgresql://agent_app:$(getv APP_DB_PASSWORD)@postgres:5432/capstone"
+setv AGENT_STATE_PG_DSN "postgresql://agent_state:$(getv AGENT_DB_PASSWORD)@postgres:5432/agent"
+
+# 3. file khoa cho Prometheus (scrape Qdrant co API key). Container doc duoc nen quyen 644, nam trong .secrets/ (gitignore)
+mkdir -p .secrets
+qkey="$(grep '^QDRANT_API_KEY=' "$ENVFILE" | cut -d= -f2-)"
+printf '%s' "$qkey" > .secrets/qdrant_api_key
+chmod 644 .secrets/qdrant_api_key
+
+# 4. .llm.env mau (nhom tu dien key mo hinh)
+if [ ! -f .llm.env ]; then
+  printf 'LLM_API_KEY=\nLLM_MODEL=openrouter/anthropic/claude-haiku-4.5\n' > .llm.env
+  chmod 600 .llm.env
+  echo "Da tao .llm.env mau: hay dien LLM_API_KEY." >&2
+fi
+
+echo "init-env: da dien ${filled} gia tri moi vao .env (khong in ra man hinh)."
