@@ -1,0 +1,58 @@
+groups:
+  - name: day28-slo
+    interval: 10s
+    rules:
+      - record: day28:agent_chats:increase1h
+        expr: sum(increase(day28_agent_chats_total{job="agent-api"}[1h]))
+      - record: day28:agent_availability:ratio1h
+        expr: |
+          ((sum(increase(day28_agent_chats_total{job="agent-api",outcome="ok"}[1h]))
+            or (0 * day28:agent_chats:increase1h))
+          / day28:agent_chats:increase1h)
+          and (day28:agent_chats:increase1h > 0)
+      - record: day28:agent_chat_latency:p95_5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(day28_agent_chat_seconds_bucket{job="agent-api"}[5m])))
+      - alert: AgentAvailabilityLow
+        expr: |
+          (day28:agent_availability:ratio1h < 0.99)
+          and (day28:agent_chats:increase1h >= 10)
+        for: 1m
+        labels: {severity: warning, component: agent}
+        annotations:
+          summary: Agent availability below 99%
+          description: At least 10 chats in one hour; successful share is below 99%. Inspect agent errors and Langfuse traces.
+      - alert: AgentLatencyHigh
+        expr: |
+          (day28:agent_chat_latency:p95_5m > 20)
+          and (sum(increase(day28_agent_chat_seconds_count{job="agent-api"}[5m])) >= 5)
+        for: 1m
+        labels: {severity: warning, component: agent}
+        annotations:
+          summary: Agent p95 latency exceeds 20 seconds
+          description: At least 5 chats in five minutes. Compare agent and LiteLLM latency panels.
+      - alert: PipelineStalled
+        # A successful bronze poll increments ok even when changed=false.
+        # The 'for' grants a startup window when no heartbeat series exists yet.
+        expr: |
+          (sum(rate(day28_pipeline_steps_total{job="pipeline",step="bronze",outcome="ok"}[1m])) == 0)
+          or sum(absent(day28_pipeline_steps_total{job="pipeline",step="bronze",outcome="ok"}))
+        for: 15m
+        labels: {severity: critical, component: pipeline}
+        annotations:
+          summary: No successful bronze heartbeat
+          description: Check the Airflow schedule, pipeline health and scrape authentication. Unchanged Gold alone is not a failure.
+      - alert: PipelineErrors
+        expr: sum(increase(day28_pipeline_steps_total{job="pipeline",outcome=~"error|failed"}[10m])) > 0
+        labels: {severity: warning, component: pipeline}
+        annotations:
+          summary: Pipeline errors during the last 10 minutes
+          description: Inspect Airflow tasks and contract/quarantine reports. HTTP 422 must not be retried.
+      - alert: ScrapeDown
+        expr: up == 0
+        for: 1m
+        labels: {severity: critical, component: scrape}
+        annotations:
+          summary: 'Scrape failed: {{ $labels.job }}'
+          description: 'Target {{ $labels.instance }} has been down for one minute. Check service, network, port and credentials.'

@@ -1,0 +1,63 @@
+global:
+  scrape_interval: 10s
+  scrape_timeout: 5s
+  evaluation_interval: 10s
+  external_labels:
+    project: vin-day28
+
+rule_files:
+  - /etc/prometheus/rules/slo.yaml
+
+# Proposed INTERNAL ports; owners must match these in their Compose services.
+# All exporters join obs-net. Host ports 281xx are not used here.
+scrape_configs:
+  - job_name: agent-api
+    authorization:
+      credentials_file: /run/prometheus-secrets/metrics-jwt
+    static_configs:
+      - targets: [agent-api:8000]
+  - job_name: litellm
+    metrics_path: /metrics/
+    authorization:
+      credentials_file: /run/prometheus-secrets/litellm-token
+    static_configs:
+      - targets: [litellm:4000]
+  - job_name: mcp-data
+    authorization:
+      credentials_file: /run/prometheus-secrets/metrics-jwt
+    static_configs:
+      - targets: [mcp-data:8000]
+  - job_name: mcp-knowledge
+    authorization:
+      credentials_file: /run/prometheus-secrets/metrics-jwt
+    static_configs:
+      - targets: [mcp-knowledge:8000]
+  - job_name: mcp-actions
+    authorization:
+      credentials_file: /run/prometheus-secrets/metrics-jwt
+    static_configs:
+      - targets: [mcp-actions:8000]
+  - job_name: pipeline
+    authorization:
+      credentials_file: /run/prometheus-secrets/pipeline-token
+    static_configs:
+      - targets: [pipeline:8000]
+  - job_name: research-agent
+    authorization:
+      credentials_file: /run/prometheus-secrets/a2a-token
+    static_configs:
+      - targets: [research-agent:8000]
+  - job_name: sandbox-runner
+    authorization:
+      credentials_file: /run/prometheus-secrets/sandbox-token
+    static_configs:
+      - targets: [sandbox-runner:8000]
+  - job_name: qdrant
+    http_headers:
+      api-key:
+        files: [/run/prometheus-secrets/qdrant-api-key]
+    static_configs:
+      - targets: [qdrant:6333]
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
