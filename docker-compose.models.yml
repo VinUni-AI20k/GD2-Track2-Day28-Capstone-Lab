@@ -1,0 +1,115 @@
+name: vin-day28
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    env_file:
+      - .env
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD}
+      POSTGRES_DB: capstone
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./scripts/init-litellm-db.sh:/docker-entrypoint-initdb.d/02-litellm.sh:ro
+    networks:
+      - core-net
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  vllm-embedding:
+    build:
+      context: ./services/embed-fallback
+    environment:
+      MODEL_PATH: /models/paraphrase-multilingual-MiniLM-L12-v2
+      SERVED_MODEL_NAME: embed
+    volumes:
+      - ./models:/models:ro
+    networks:
+      - models
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  vllm-embedding-x86:
+    profiles: ["vllm-x86"]
+    image: vllm/vllm-openai-cpu:v0.35.0
+    platform: linux/amd64
+    command:
+      - --model
+      - /models/paraphrase-multilingual-MiniLM-L12-v2
+      - --runner
+      - pooling
+      - --served-model-name
+      - embed
+      - --max-model-len
+      - "512"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    volumes:
+      - ./models:/models:ro
+    networks:
+      models:
+        aliases:
+          - vllm-embedding
+    mem_limit: 5g
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.111.0
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--host", "0.0.0.0"]
+    env_file:
+      - .env
+      - .llm.env
+    environment:
+      DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@postgres:5432/litellm
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://langfuse-web:3000/api/public/otel}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+    ports:
+      - "127.0.0.1:28108:4000"
+    volumes:
+      - ./services/litellm/config.yaml:/app/config.yaml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vllm-embedding:
+        condition: service_healthy
+    networks:
+      - core-net
+      - agents-net
+      - obs-net
+      - models
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+networks:
+  core-net:
+  agents-net:
+  obs-net:
+  models:
+    internal: true
+
+volumes:
+  pg_data:

@@ -1,0 +1,24 @@
+=== CP1 Model Serving & LiteLLM Verification (2026-12-15T09:39:23Z) ===
+
+[1] LiteLLM /health/liveliness
+"I'm alive!"
+
+[2] Invalid key -> expect HTTP 401
+HTTP status: 401
+
+[3] Provision virtual keys (agent-api, research-agent)
+[OK] virtual key 'agent-api': b97093...a4fa
+[OK] virtual key 'research-agent': 29f2e6...afb8
+
+[4] Test alias 'llm' chat completion
+model: llm | reply: OK
+
+[5] Test alias 'embed' -> verify 384 dimensions
+dim: 384 | sample[:4]: [0.0327, 0.0341, -0.0776, -0.0019]
+
+[6] Check Prometheus /metrics/ has litellm_* metrics
+litellm_accounting_pending 0.0
+litellm_accounting_parked 0.0
+litellm_accounting_oldest_pending_seconds 0.0
+litellm_accounting_batch_seconds_bucket{le="0.005"} 0.0
+litellm_accounting_batch_seconds_bucket{le="0.01"} 0.0
