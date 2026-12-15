@@ -1,0 +1,121 @@
+{
+  "gold_version": 7,
+  "events": [
+    {
+      "eventType": "COMPLETE",
+      "eventTime": "2026-12-15T07:59:55Z",
+      "producer": "https://example.org/day28/pipeline",
+      "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+      "run": {
+        "runId": "6eeb132f-f90a-4e85-aef6-9ca5b23bcd16",
+        "facets": {
+          "day28_airflow": {
+            "_producer": "https://example.org/day28/pipeline",
+            "_schemaURL": "https://example.org/day28/contracts/lineage-airflow-run.schema.json",
+            "airflow_run_id": "scheduled__2026-12-15T07:59:00+00:00"
+          }
+        }
+      },
+      "job": {
+        "namespace": "day28.pipeline",
+        "name": "silver_to_gold"
+      },
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "silver/accounts"
+        },
+        {
+          "namespace": "s3://lake",
+          "name": "silver/orders"
+        },
+        {
+          "namespace": "s3://lake",
+          "name": "silver/credit_requests"
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "gold/account_facts",
+          "outputFacets": {
+            "outputStatistics": {
+              "_producer": "https://example.org/day28/pipeline",
+              "_schemaURL": "https://openlineage.io/spec/facets/1-0-2/OutputStatisticsOutputDatasetFacet.json#/$defs/OutputStatisticsOutputDatasetFacet",
+              "rowCount": 3
+            }
+          },
+          "facets": {
+            "version": {
+              "_producer": "https://example.org/day28/pipeline",
+              "_schemaURL": "https://openlineage.io/spec/facets/1-0-0/DatasetVersionDatasetFacet.json#/$defs/DatasetVersionDatasetFacet",
+              "datasetVersion": "7"
+            }
+          }
+        },
+        {
+          "namespace": "s3://lake",
+          "name": "gold/region_summary",
+          "outputFacets": {
+            "outputStatistics": {
+              "_producer": "https://example.org/day28/pipeline",
+              "_schemaURL": "https://openlineage.io/spec/facets/1-0-2/OutputStatisticsOutputDatasetFacet.json#/$defs/OutputStatisticsOutputDatasetFacet",
+              "rowCount": 2
+            }
+          },
+          "facets": {
+            "version": {
+              "_producer": "https://example.org/day28/pipeline",
+              "_schemaURL": "https://openlineage.io/spec/facets/1-0-0/DatasetVersionDatasetFacet.json#/$defs/DatasetVersionDatasetFacet",
+              "datasetVersion": "4"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eventType": "START",
+      "eventTime": "2026-12-15T07:59:40Z",
+      "producer": "https://example.org/day28/pipeline",
+      "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+      "run": {
+        "runId": "6eeb132f-f90a-4e85-aef6-9ca5b23bcd16",
+        "facets": {
+          "day28_airflow": {
+            "_producer": "https://example.org/day28/pipeline",
+            "_schemaURL": "https://example.org/day28/contracts/lineage-airflow-run.schema.json",
+            "airflow_run_id": "scheduled__2026-12-15T07:59:00+00:00"
+          }
+        }
+      },
+      "job": {
+        "namespace": "day28.pipeline",
+        "name": "silver_to_gold"
+      },
+      "inputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "silver/accounts"
+        },
+        {
+          "namespace": "s3://lake",
+          "name": "silver/orders"
+        },
+        {
+          "namespace": "s3://lake",
+          "name": "silver/credit_requests"
+        }
+      ],
+      "outputs": [
+        {
+          "namespace": "s3://lake",
+          "name": "gold/account_facts"
+        },
+        {
+          "namespace": "s3://lake",
+          "name": "gold/region_summary"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "view": "region_summary",
+  "gold_version": 7,
+  "published_at": "2026-12-15T08:00:00Z",
+  "row_count": 2,
+  "rows": [
+    {
+      "region": "Miền Bắc",
+      "accounts": 2,
+      "active_accounts": 1,
+      "credit_total_vnd": 1500000000,
+      "confirmed_orders": 5,
+      "confirmed_total_vnd": 300000000,
+      "open_credit_requests": 3
+    },
+    {
+      "region": "Miền Nam",
+      "accounts": 1,
+      "active_accounts": 1,
+      "credit_total_vnd": 6000000000,
+      "confirmed_orders": 0,
+      "confirmed_total_vnd": 0,
+      "open_credit_requests": 0
+    }
+  ]
+}
