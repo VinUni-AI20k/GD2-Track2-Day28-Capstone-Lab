@@ -10,3 +10,15 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# Python & virtualenvs
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# Local secrets & generated data
+.env
+.llm.env
+data-gen/out/
