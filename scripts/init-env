@@ -27,7 +27,7 @@ gen_value() {
     LANGFUSE_ENCRYPTION_KEY)             rand_hex 32 ;;            # 64 ky tu hex
     LANGFUSE_INIT_PROJECT_PUBLIC_KEY)    echo "pk-lf-$(rand_hex 12)" ;;
     LANGFUSE_INIT_PROJECT_SECRET_KEY)    echo "sk-lf-$(rand_hex 12)" ;;
-    *_PASSWORD|*_SECRET|*_API_KEY|*_MASTER_KEY|*_TOKEN|*_SALT) rand_hex 16 ;;
+    *_PASSWORD|*_SECRET|*_SECRET_KEY|*_API_KEY|*_MASTER_KEY|*_TOKEN|*_SALT) rand_hex 16 ;;
     *) return 1 ;;
   esac
 }
