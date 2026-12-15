@@ -1,26 +1,11 @@
 """CRM/ERP only. Pipeline owns data access; Airflow makes HTTP calls."""
-import os
 from datetime import timedelta
 
 import pendulum
-import requests
 from airflow import DAG
-from airflow.exceptions import AirflowFailException
 from airflow.operators.python import PythonOperator, ShortCircuitOperator
 
-
-def call_step(step, **context):
-    response = requests.post(
-        os.getenv("PIPELINE_URL", "http://pipeline:28116") + "/steps/" + step,
-        headers={"Authorization": "Bearer " + os.environ["PIPELINE_TOKEN"]},
-        json={"airflow_run_id": context["run_id"]}, timeout=(5, 100),
-    )
-    if response.status_code == 422:
-        # Fail immediately without retries. Include check names/counts in task logs.
-        raise AirflowFailException("Data contract failed: " + response.text)
-    response.raise_for_status()
-    result = response.json()
-    return result["changed"] if step == "bronze" else result
+from pipeline_steps import call_step
 
 
 with DAG(

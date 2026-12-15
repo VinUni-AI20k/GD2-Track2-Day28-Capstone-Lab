@@ -73,9 +73,9 @@ Xong khi đủ 5 tình huống CP3: sửa nguồn làm tăng `gold_version`; vư
 
 ### PR 4 · Tài liệu
 
-- [ ] `docs_bronze → docs_silver → docs_contract → docs_embed`, revision là hash nội dung.
-- [ ] Gọi `embed` theo lô 16, kiểm tra đúng 384 chiều, xóa point của tài liệu không còn.
-- [ ] Payload index `doc_id`, `category`, `min_role`.
+- [x] `docs_bronze → docs_silver → docs_contract → docs_embed`, revision là hash nội dung.
+- [x] Gọi `embed` theo lô 16, kiểm tra đúng 384 chiều, xóa point của tài liệu không còn.
+- [x] Payload index `doc_id`, `category`, `min_role`.
 
 Xong khi: "Ai được phê duyệt hạn mức tín dụng?" trả đúng tài liệu tín dụng với **embed thật**. Server giả chỉ chứng minh luồng chạy, không dùng làm bằng chứng.
 

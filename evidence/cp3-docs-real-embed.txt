@@ -1,0 +1,31 @@
+# bash scripts/verify/cp3-docs.sh với EMBED THẬT: pipeline -> LiteLLM v1.111.0 (alias embed, virtual key) -> TEI cpu-1.8 (amd64 giả lập) -> Qdrant v1.20.3
+# Kết thúc lúc 2026-12-15 22:32:57 +0700. Corpus: docs-corpus/ 42 tài liệu. Gọi trực tiếp các bước, không bật Airflow để vừa RAM (Docker VM 3,8 GiB).
+Driver: direct pipeline HTTP calls in DAG order
+PASS initial corpus load
+PASS points equal chunks, exact H3 payloads, 384/Cosine, keyword indexes
+PASS Vietnamese credit query and Qdrant role filters
+PASS add temporary document
+PASS temporary document is searchable
+PASS shorter edit loads
+PASS shorter edit leaves no stale chunks
+PASS invalid min_role: 422, scheduled task fails without retry
+PASS contract failure leaves Qdrant unchanged
+PASS fix contract and load
+PASS delete source document
+PASS all deleted document points gone
+PASS broken JSON does not block the corpus
+PASS broken JSON is quarantined
+PASS broken JSON leaves other points unchanged
+PASS rerun returns changed=false
+PASS idle rerun preserves Delta versions
+PASS reset collection rebuilt by next run
+PASS rebuilt collection matches complete corpus
+PASS documents lineage and Qdrant output rowCount present
+exit 0
+
+# Câu hỏi, vai được phép, 3 chunk đứng đầu kèm điểm cosine
+Ai được phê duyệt hạn mức tín dụng? ['viewer', 'analyst'] [('DOC-CREDIT-01#0', 0.593), ('DOC-CREDIT-02#0', 0.586), ('DOC-CREDIT-01#1', 0.558)]
+Ai được phê duyệt hạn mức tín dụng? ['viewer'] [('DOC-CREDIT-01#0', 0.593), ('DOC-CREDIT-02#0', 0.586), ('DOC-CREDIT-01#1', 0.558)]
+Điều kiện để nâng hạn mức là gì? ['viewer'] [('DOC-CREDIT-01#1', 0.691), ('DOC-CREDIT-01#0', 0.619), ('DOC-CREDIT-06#0', 0.569)]
+Trần hạn mức theo phân khúc ['viewer', 'analyst'] [('DOC-CREDIT-01#1', 0.47), ('DOC-CREDIT-02#0', 0.434), ('DOC-CREDIT-03#0', 0.405)]
+Giao hàng và nhà cung cấp ['viewer'] [('DOC-VENDOR-07#2', 0.494), ('DOC-VENDOR-01#0', 0.454), ('DOC-VENDOR-07#0', 0.454)]

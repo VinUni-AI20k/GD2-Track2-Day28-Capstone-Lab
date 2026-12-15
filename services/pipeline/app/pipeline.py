@@ -10,8 +10,9 @@ from pathlib import Path
 
 import duckdb
 import pyarrow as pa
-import yaml
 
+from .contracts import evaluate
+from .documents import Documents, LOCK as DOCS_LOCK, TABLES as DOCS_TABLES
 from .adapters import Kafka, Serving, connect_running
 from .model import BRONZE, QUARANTINE, SILVER, TOPICS, PREFIX, FACTS, REGIONS, TABLES
 from .observability import Metrics, lineage, now
@@ -29,7 +30,8 @@ class StepError(Exception):
 
 
 class Pipeline:
-    def __init__(self, lake=None, kafka=None, serving=None, contract_path=None, cdc_probe=connect_running):
+    def __init__(self, lake=None, kafka=None, serving=None, contract_path=None, cdc_probe=connect_running,
+                 docs_dir=None, documents_contract_path=None, http=None):
         self.lake = lake or Lake()
         self.kafka = kafka or Kafka()
         self.serving = serving or Serving()
@@ -37,8 +39,10 @@ class Pipeline:
         self.cdc_probe = cdc_probe
         self.metrics = Metrics(self.lake)
         self.fault = lambda point: None  # Tests inject process crashes at durable boundaries.
-        # PR4 can register docs_* callables here without changing dispatch semantics.
         self.steps = {name: getattr(self, name) for name in ("bronze", "silver", "contract", "gold", "publish")}
+        self.documents = Documents(self, docs_dir, documents_contract_path, http)
+        self.steps.update({name: getattr(self.documents, name) for name in
+                           ("docs_bronze", "docs_silver", "docs_contract", "docs_embed")})
 
     def contract_hash(self):
         return hashlib.sha256(self.contract_path.read_bytes()).hexdigest()
@@ -49,7 +53,8 @@ class Pipeline:
     def execute(self, step, run_id):
         if step not in self.steps:
             raise StepError(404, "Unknown step")
-        if not LOCK.acquire(timeout=0.2):
+        lock = DOCS_LOCK if step.startswith("docs_") else LOCK
+        if not lock.acquire(timeout=0.2):
             raise StepError(409, "Another pipeline step is running")
         run_uuid = str(uuid.uuid4())
         io = {
@@ -58,15 +63,19 @@ class Pipeline:
             "contract": (["silver/" + n for n in SILVER], []),
             "gold": (["silver/" + n for n in SILVER], ["gold/account_facts", "gold/region_summary"]),
             "publish": (["gold/account_facts", "gold/region_summary"], []),
+            "docs_bronze": ([], ["bronze/documents", "quarantine/documents"]),
+            "docs_silver": (["bronze/documents"], ["silver/documents"]),
+            "docs_contract": (["silver/documents"], []),
+            "docs_embed": (["silver/documents"], [{"namespace": self.documents.qdrant_url, "name": "docs"}]),
         }.get(step, ([], []))
         def emit(kind):
             lineage(self.lake, step, kind, run_uuid, run_id, *io)
-        started = step != "bronze"
+        started = step not in ("bronze", "docs_bronze")
         try:
             if started:
                 emit("START")
             result = self.steps[step](run_id)
-            if step != "bronze" or result["changed"]:
+            if step not in ("bronze", "docs_bronze") or result["changed"]:
                 if not started:
                     emit("START")
                 emit("COMPLETE")
@@ -80,7 +89,7 @@ class Pipeline:
             self.metrics.steps.labels(step, outcome).inc()
             raise
         finally:
-            LOCK.release()
+            lock.release()
 
     def processed(self):
         offsets = {topic: -1 for topic in TOPICS}
@@ -210,20 +219,8 @@ class Pipeline:
 
     def contract(self, run_id):
         versions = self.current_silver()
-        contract_bytes = self.contract_path.read_bytes()
-        definition = yaml.safe_load(contract_bytes)
-        contract_hash = hashlib.sha256(contract_bytes).hexdigest()
-        checks, failed = [], []
         with self.sql() as connection:
-            for dataset in definition["datasets"]:
-                for check in dataset["checks"]:
-                    # SQL errors propagate as 500; an unevaluated check cannot pass.
-                    count = int(connection.execute(check["sql"]).fetchone()[0])
-                    result = {"name": check["name"], "description": check["description"], "count": count}
-                    checks.append(result)
-                    if count:
-                        result["keys"] = [str(row[0]) for row in connection.execute(check["keys_sql"]).fetchmany(20)]
-                        failed.append(result)
+            contract_hash, checks, failed = evaluate(self.contract_path, connection)
         report = {"ok": not failed, "bronze_version": self.lake.version("bronze/cdc"),
                   "silver_versions": versions, "contract_hash": contract_hash, "checks": checks,
                   "failed": failed, "airflow_run_id": run_id, "checked_at": now()}
@@ -324,4 +321,4 @@ class Pipeline:
 
     def tables(self):
         return {name: {"version": self.lake.version(name),
-                       "rows": 0 if self.lake.version(name) is None else self.lake.read(name).num_rows} for name in TABLES}
+                       "rows": 0 if self.lake.version(name) is None else self.lake.read(name).num_rows} for name in TABLES + DOCS_TABLES}

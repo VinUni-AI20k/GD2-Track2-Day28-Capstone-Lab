@@ -1,0 +1,29 @@
+id: day28.documents
+version: 1.0.0
+datasets:
+- name: documents
+  checks:
+  - name: documents_unique_id
+    description: IDs are unique
+    sql: SELECT count(*) FROM (SELECT id FROM documents GROUP BY id HAVING count(*) > 1) violations
+    keys_sql: SELECT id FROM documents GROUP BY id HAVING count(*) > 1 LIMIT 20
+  - name: documents_id_format
+    description: ID has an uppercase group and at least two digits
+    sql: SELECT count(*) FROM documents WHERE id IS NULL OR NOT regexp_full_match(id, 'DOC-[A-Z]+-[0-9]{2,}')
+    keys_sql: SELECT id FROM documents WHERE id IS NULL OR NOT regexp_full_match(id, 'DOC-[A-Z]+-[0-9]{2,}') LIMIT 20
+  - name: documents_required_strings
+    description: Title and content are present and non-blank
+    sql: SELECT count(*) FROM documents WHERE title IS NULL OR NOT regexp_matches(title, '\S') OR content IS NULL OR NOT regexp_matches(content, '\S')
+    keys_sql: SELECT id FROM documents WHERE title IS NULL OR NOT regexp_matches(title, '\S') OR content IS NULL OR NOT regexp_matches(content, '\S') LIMIT 20
+  - name: documents_category
+    description: Category belongs to its domain
+    sql: SELECT count(*) FROM documents WHERE category IS NULL OR category NOT IN ('credit','order','data','ops','privacy','agent','vendor')
+    keys_sql: SELECT id FROM documents WHERE category IS NULL OR category NOT IN ('credit','order','data','ops','privacy','agent','vendor') LIMIT 20
+  - name: documents_min_role
+    description: Minimum role belongs to its domain
+    sql: SELECT count(*) FROM documents WHERE min_role IS NULL OR min_role NOT IN ('viewer','analyst','admin')
+    keys_sql: SELECT id FROM documents WHERE min_role IS NULL OR min_role NOT IN ('viewer','analyst','admin') LIMIT 20
+  - name: documents_non_empty
+    description: Dataset contains at least one document
+    sql: SELECT count(*) FROM (SELECT '(empty)' AS id WHERE NOT EXISTS (SELECT 1 FROM documents)) violations
+    keys_sql: SELECT '(empty)' AS id WHERE NOT EXISTS (SELECT 1 FROM documents) LIMIT 20

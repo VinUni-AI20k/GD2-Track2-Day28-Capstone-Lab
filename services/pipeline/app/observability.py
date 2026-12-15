@@ -19,13 +19,20 @@ class Metrics:
     def __init__(self, lake):
         self.registry = CollectorRegistry()
         self.steps = Counter("day28_pipeline_steps_total", "Step executions", ["step", "outcome"], registry=self.registry)
-        for step in JOBS:
+        for step in [*JOBS, "docs_bronze", "docs_silver", "docs_contract", "docs_embed"]:
             for outcome in ("ok", "failed", "error"):
                 self.steps.labels(step, outcome)
         self.quarantined = Counter("day28_pipeline_quarantined_events_total", "Invalid CDC events", ["topic", "reason"], registry=self.registry)
         for topic in TOPICS:
             for reason in ("invalid_key", "invalid_json", "invalid_op", "invalid_after", "invalid_source"):
                 self.quarantined.labels(topic, reason)
+        for reason in ("unreadable", "invalid_json", "not_object", "invalid_id", "id_mismatch"):
+            self.quarantined.labels("documents", reason)
+        self.docs_contract = Gauge("day28_pipeline_docs_contract_ok", "Latest documents contract result", registry=self.registry)
+        self.docs_contract.set(int(bool((lake.get("contracts/documents.json") or {}).get("ok"))))
+        if lake.version("quarantine/documents") is not None:
+            for row in lake.read("quarantine/documents").to_pylist():
+                self.quarantined.labels("documents", row["reason"]).inc()
         self.gold = Gauge("day28_pipeline_gold_version", "Published Gold version", registry=self.registry)
         self.published = Gauge("day28_pipeline_published_seconds", "Unix time of publication", registry=self.registry)
         self.delay = Gauge("day28_pipeline_cdc_delay_seconds", "CDC publication delay", registry=self.registry)
@@ -50,6 +57,14 @@ class Metrics:
 def lineage(lake, step, event_type, run_uuid, airflow_run_id, inputs, outputs):
     try:
         def dataset(name, output=False):
+            if isinstance(name, dict):
+                result = dict(name)
+                if output and event_type == "COMPLETE":
+                    manifest = lake.get("manifests/documents.json") or {}
+                    result["outputFacets"] = {"outputStatistics": {"_producer": PRODUCER,
+                        "_schemaURL": SPEC + "facets/1-0-2/OutputStatisticsOutputDatasetFacet.json#/$defs/OutputStatisticsOutputDatasetFacet",
+                        "rowCount": manifest.get("points", 0)}}
+                return result
             result = {"namespace": lake.uri, "name": name}
             version = lake.version(name)
             if output and event_type == "COMPLETE" and version is not None:
