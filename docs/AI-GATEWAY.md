@@ -5,6 +5,7 @@ LiteLLM v1.111.0 chạy một worker, giới hạn 2 GiB, nghe tại `127.0.0.1:
 ## Chạy trên máy mới
 
 Cần Python 3.11+, Docker Compose hỗ trợ `env_file.format: raw` (2.30+) và Make. Trên Windows có thể thay `make gateway-up` bằng `python infra/litellm/gateway.py up`, tương tự với `init`, `lab`, `lab-stop`, `verify`, `status` và `stop`. Không cần cài gói Python ngoài thư viện chuẩn.
+Cần Python 3.11+, Docker Compose hỗ trợ `env_file.format: raw` (2.30+) và Make. Trên Windows có thể thay `make gateway-up` bằng `python infra/litellm/gateway.py up`, tương tự với `init`, `lab`, `lab-stop`, `verify`, `status` và `stop`. Trong WSL dùng `python3` hoặc thêm `PYTHON=python3` vào lệnh Make. Không cần cài gói Python ngoài thư viện chuẩn.
 
 ### Kiểm thử độc lập, không cần API key
 
@@ -64,6 +65,10 @@ services:
 
 Dùng `required: false` để Compose đọc được cấu hình khi chưa tạo khóa. Chỉ khởi động Agent sau khi gateway-up thành công. Tệp chứa biến `LITELLM_API_KEY`. Chat và embedding gửi `Authorization: Bearer <LITELLM_API_KEY>`.
 
+Compose Agent hiện có biến `AGENT_LITELLM_API_KEY` riêng. Khi ghép Agent, đặt biến
+này bằng service key vừa cấp; tránh để giá trị master key mặc định che mất virtual
+key từ `env_file`. Việc kiểm thử lab bên trên chưa xác minh Agent/MCP thật của nhóm.
+
 ### MCP
 
 Theo [hướng dẫn LiteLLM MCP](https://docs.litellm.ai/docs/mcp_config_reference), khi mở phiên MCP, gửi khóa của dịch vụ qua `x-litellm-api-key`. Gắn JWT của người dùng hiện tại vào header riêng cho từng MCP mà dịch vụ được phép gọi.
@@ -80,6 +85,12 @@ Research Agent chỉ gửi header cho `mcp_knowledge` kèm JWT vai trò research
 ### Quan sát
 
 Mount riêng `.work/gateway/prometheus.token` vào container Prometheus ở đường dẫn bên dưới, chỉ đọc và cấp quyền đọc cho đúng user của Prometheus. Thêm job này vào `scrape_configs` theo [hướng dẫn metrics](https://docs.litellm.ai/docs/proxy/prometheus).
+Repo đã có job `litellm` trong `observability/prometheus/prometheus.yml`. Đặt giá
+trị token từ `.work/gateway/prometheus.token` vào `LITELLM_METRICS_KEY` trong `.env`
+hoặc `.observability.env` cục bộ, rồi chạy `python3 scripts/observability.py credentials`.
+Script cập nhật file đã mount tại `/run/prometheus-secrets/litellm-token`; không
+thêm một job `litellm` trùng tên. Job hiện có tương đương cấu hình sau theo
+[hướng dẫn metrics](https://docs.litellm.ai/docs/proxy/prometheus):
 
 ```yaml
 - job_name: litellm
@@ -88,6 +99,7 @@ Mount riêng `.work/gateway/prometheus.token` vào container Prometheus ở đư
   authorization:
     type: Bearer
     credentials_file: /run/secrets/litellm-metrics
+    credentials_file: /run/prometheus-secrets/litellm-token
   static_configs:
     - targets: ["litellm:4000"]
 ```
@@ -97,3 +109,23 @@ Khi chạy thật, kiểm tra target UP và trace LLM trong giao diện Langfuse
 ### Tích hợp PostgreSQL
 
 [init.sql](../infra/litellm/init.sql) tạo role và database riêng khi volume trống. Với PostgreSQL chung đã có dữ liệu, nhóm Platform cần đưa bước tạo role và DB vào migration nếu chưa có. Không xóa volume để chạy lại script. `make up` hiện chỉ dựng phần Cổng AI, cần ghép thêm các bước khác khi nhóm tích hợp toàn hệ thống.
+
+### Phối hợp với model-serving đã có trên main
+
+`compose.yaml` là cấu hình của Gateway được nhập từ nhánh Vũ. File
+`docker-compose.models.yml` vẫn giữ nguyên để phục vụ phần model của đồng đội,
+và cũng khai báo `postgres`/`litellm`. Khi dùng `make gateway-up`, để Gateway quản
+lý hai service này; không chạy toàn bộ hai Compose riêng chồng lên cùng project.
+Chúng dùng các volume Postgres khác tên, nên không tự thay đổi hoặc xóa volume
+đã có dữ liệu.
+
+Nếu mô hình embedding đã được tải vào `models/`, có thể chỉ bật service embedding
+từ file model-serving để nó tham gia mạng `vin-day28_models` mà Gateway đang dùng:
+
+```sh
+docker compose --env-file .env -f docker-compose.models.yml up -d --no-deps vllm-embedding
+```
+
+Langfuse/Prometheus/Grafana tiếp tục dùng `compose.observability.yaml`. Việc gom
+toàn bộ Compose, DB khởi tạo và kiểm thử Agent + MCP + dữ liệu thật là bước tích
+hợp tiếp theo của nhóm.
