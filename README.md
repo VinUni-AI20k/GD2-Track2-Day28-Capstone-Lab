@@ -2,7 +2,7 @@
 
 Nhóm 3–6 người dựng lại **toàn bộ** một nền tảng "trợ lý dữ liệu nội bộ" chạy bằng Docker Compose trên laptop, rồi nộp **link repo công khai** lên LMS.
 
-Repo đã triển khai hạ tầng lõi CP1 và luồng dữ liệu nguồn CP2. Đặc tả, pseudocode và các case chấp nhận bên dưới vẫn là hướng dẫn cho toàn bộ capstone.
+Repo đã triển khai hạ tầng lõi CP1, luồng dữ liệu nguồn CP2 và các dịch vụ gateway/MCP/A2A của CP4. Đặc tả, pseudocode và các case chấp nhận bên dưới vẫn là hướng dẫn cho toàn bộ capstone.
 
 ## Chạy checkpoint CP1
 
@@ -34,6 +34,17 @@ make verify-cp2
 `make up-cp2` sinh dữ liệu với seed mặc định `28`, nạp CRM/ERP vào Postgres trước khi đăng ký Debezium, và khởi động Kafka Connect. Kafka dùng địa chỉ `kafka:9092` trong mạng Docker. Tài liệu chính sách đã sinh nằm ở `.work/cp2-data/28/documents.json` để CP3 nạp vào Qdrant.
 
 Để thử seed khác, dùng Postgres và Kafka mới rồi đặt cùng giá trị `DATA_SEED` khi chạy hai lệnh. Seed được nạp một lần để các lần khởi động tiếp theo giữ được những thay đổi nguồn. Lệnh kiểm thử đối chiếu checksum, kiểm tra đủ ba snapshot, đo lúc một cập nhật hạn mức xuất hiện trên Kafka, rồi khôi phục hạn mức nguồn. Kết quả đạt được lưu vào [evidence/cp2-cdc.txt](evidence/cp2-cdc.txt).
+
+## Chạy checkpoint CP4
+
+```bash
+make up-cp4
+make verify-cp4
+```
+
+`make up-cp4` khởi động CP1/CP2 nếu cần, tạo hai virtual key LiteLLM riêng có ngân sách cho agent-api và research-agent, rồi build/chạy `agent-api`, ba MCP server và `research-agent`. Virtual key chỉ được lưu trong `.work/cp4-secrets/` với quyền giới hạn; không commit thư mục đó. Các cổng MCP/A2A/backend chỉ bind vào `127.0.0.1`.
+
+`make verify-cp4` kiểm tra MCP `/mcp` trên LiteLLM, từ chối viewer ở backend lẫn MCP trực tiếp, idempotency của yêu cầu tín dụng, và xác thực A2A. Để tác vụ research hoàn tất, cần CP3 đã nạp tài liệu vào collection `docs` của Qdrant và cần cấu hình mô hình chat như hướng dẫn CP1.
 
 ## Bài toán
 
