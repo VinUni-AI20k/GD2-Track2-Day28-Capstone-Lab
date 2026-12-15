@@ -1,0 +1,26 @@
+# bash scripts/verify/cp3-pipeline.sh
+# Kết thúc lúc 2026-12-15 20:31:25 +0700, qua DAG Airflow thật, chạy sau hai ca trong cp3-failure-drills.txt
+# Máy: macOS arm64, Docker VM 3,8 GiB. Giới hạn RAM hạ thấp: pipeline 600m, airflow 900m, airflow-scheduler 900m, connect 900m, kafka 768m, postgres 512m, minio 400m.
+Driver: waiting for scheduled crm_erp_lakehouse runs (240s per scenario)
+PASS initial publication (DAG or direct driver)
+PASS all reads without token return 401
+PASS insert publishes: confirmed + paid only, draft excluded
+PASS credit change grows gold_version and updates facts
+PASS over-cap: named contract 422, quarantine, Airflow fails once and blocks Gold
+PASS contract failure keeps published facts unchanged
+PASS contract failure keeps Gold publication unchanged
+PASS fix publishes again
+PASS malformed source id quarantined without blocking Gold
+PASS every Gold account equals independent live-source SQL
+PASS every region total equals independent live-source SQL
+PASS serving rows equal Gold
+PASS serving version and publication time equal manifest
+PASS customer delete propagates to facts 404
+PASS customer absent from Gold
+PASS customer absent from serving
+PASS idle bronze 1: changed=false
+PASS idle bronze 2: changed=false
+PASS idle replay preserves Bronze row count
+PASS idle replay preserves Gold version and publication time
+PASS Gold lineage START+COMPLETE, version facet equals published Gold
+cp3 exit 0
