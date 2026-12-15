@@ -1,3 +1,8 @@
+PYTHON ?= python
+GATEWAY = $(PYTHON) infra/litellm/gateway.py
+
+.PHONY: up gateway-up gateway-init gateway-test gateway-verify gateway-lab gateway-lab-stop gateway-stop gateway-status
+
 # Gateway and observability commands. Full lab startup is integrated separately.
 PYTHON ?= python
 GATEWAY = $(PYTHON) infra/litellm/gateway.py

@@ -4,6 +4,7 @@ LiteLLM v1.111.0 chạy một worker, giới hạn 2 GiB, nghe tại `127.0.0.1:
 
 ## Chạy trên máy mới
 
+Cần Python 3.11+, Docker Compose hỗ trợ `env_file.format: raw` (2.30+) và Make. Trên Windows có thể thay `make gateway-up` bằng `python infra/litellm/gateway.py up`, tương tự với `init`, `lab`, `lab-stop`, `verify`, `status` và `stop`. Không cần cài gói Python ngoài thư viện chuẩn.
 Cần Python 3.11+, Docker Compose hỗ trợ `env_file.format: raw` (2.30+) và Make. Trên Windows có thể thay `make gateway-up` bằng `python infra/litellm/gateway.py up`, tương tự với `init`, `lab`, `lab-stop`, `verify`, `status` và `stop`. Trong WSL dùng `python3` hoặc thêm `PYTHON=python3` vào lệnh Make. Không cần cài gói Python ngoài thư viện chuẩn.
 
 ### Kiểm thử độc lập, không cần API key
@@ -83,6 +84,7 @@ Research Agent chỉ gửi header cho `mcp_knowledge` kèm JWT vai trò research
 
 ### Quan sát
 
+Mount riêng `.work/gateway/prometheus.token` vào container Prometheus ở đường dẫn bên dưới, chỉ đọc và cấp quyền đọc cho đúng user của Prometheus. Thêm job này vào `scrape_configs` theo [hướng dẫn metrics](https://docs.litellm.ai/docs/proxy/prometheus).
 Repo đã có job `litellm` trong `observability/prometheus/prometheus.yml`. Đặt giá
 trị token từ `.work/gateway/prometheus.token` vào `LITELLM_METRICS_KEY` trong `.env`
 hoặc `.observability.env` cục bộ, rồi chạy `python3 scripts/observability.py credentials`.
@@ -96,6 +98,7 @@ thêm một job `litellm` trùng tên. Job hiện có tương đương cấu hì
   metrics_path: /metrics/
   authorization:
     type: Bearer
+    credentials_file: /run/secrets/litellm-metrics
     credentials_file: /run/prometheus-secrets/litellm-token
   static_configs:
     - targets: ["litellm:4000"]
