@@ -1,0 +1,21 @@
+{
+  "name": "vin-postgres",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "tasks.max": "1",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "cdc",
+    "database.password": "${env:CDC_PASSWORD}",
+    "database.dbname": "capstone",
+    "plugin.name": "pgoutput",
+    "slot.name": "vin_postgres",
+    "publication.name": "day28_publication",
+    "publication.autocreate.mode": "disabled",
+    "snapshot.mode": "initial",
+    "topic.prefix": "vin",
+    "table.include.list": "crm\\.accounts,erp\\.orders,erp\\.credit_requests",
+    "topic.creation.default.partitions": "1",
+    "topic.creation.default.replication.factor": "1"
+  }
+}

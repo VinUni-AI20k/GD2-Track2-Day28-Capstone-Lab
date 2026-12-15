@@ -1,0 +1,9 @@
+CP2 · 2026-12-15T09:12:51+00:00
+Data generator: seed 28 produced matching SHA-256 checksums (d4a229affeb2964d146ac25881b26c20510abdf30053911c2f8725458ee01110)
+Debezium: vin-postgres connector and task RUNNING
+Kafka: vin.crm.accounts contains all 240 snapshot rows
+Kafka: vin.erp.orders contains all 2400 snapshot rows
+Kafka: vin.erp.credit_requests contains all 320 snapshot rows
+CDC: C-1001 credit_vnd 1430000000 -> 1431000000 at offset 242, read after 1.73 s
+Postgres: verification update was restored
+CP2 PASS

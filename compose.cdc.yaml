@@ -1,0 +1,90 @@
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    profiles: [core, data]
+    mem_limit: 1228m
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_NUM_PARTITIONS: "1"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    networks: [core-net]
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: [CMD, env, KAFKA_HEAP_OPTS=-Xmx128m, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, "kafka:9092", --list]
+      interval: 10s
+      timeout: 8s
+      start_period: 30s
+      retries: 12
+
+  connect:
+    image: quay.io/debezium/connect:3.2.0.Final
+    profiles: [data]
+    mem_limit: 1331m
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      ADVERTISED_HOST_NAME: connect
+      GROUP_ID: vin-connect
+      CONFIG_STORAGE_TOPIC: connect-configs
+      OFFSET_STORAGE_TOPIC: connect-offsets
+      STATUS_STORAGE_TOPIC: connect-status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_OFFSET_STORAGE_PARTITIONS: "1"
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_STATUS_STORAGE_PARTITIONS: "1"
+      OFFSET_FLUSH_INTERVAL_MS: "1000"
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_TOPIC_CREATION_ENABLE: "true"
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      CONNECT_CONFIG_PROVIDERS_ENV_PARAM_ALLOWLIST_PATTERN: CDC_PASSWORD
+      CDC_PASSWORD: ${CDC_PASSWORD:?Set CDC_PASSWORD}
+      HEAP_OPTS: -Xms256m -Xmx512m
+    ports:
+      - "127.0.0.1:28115:8083"
+    networks: [core-net]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, --max-time, "5", "http://127.0.0.1:8083/connectors"]
+      interval: 10s
+      timeout: 6s
+      start_period: 30s
+      retries: 12
+
+  register-cdc:
+    image: quay.io/debezium/connect:3.2.0.Final
+    profiles: [data]
+    mem_limit: 128m
+    entrypoint: [/bin/sh, /opt/cdc/register.sh]
+    command: []
+    networks: [core-net]
+    volumes:
+      - ./infra/cdc:/opt/cdc:ro
+    depends_on:
+      connect:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  kafka-data:
