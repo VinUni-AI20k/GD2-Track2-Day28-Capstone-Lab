@@ -1,0 +1,19 @@
+# Compose goc (Anh Tu). Chi ghep: moi nguoi tu viet service, healthcheck, mem_limit, /metrics trong file cua minh.
+# Duong dan trong cac file con tinh tu thu muc compose/ (mac dinh cua include), vd ../infra/... Dung quy uoc nay cho moi file.
+# Profile: core | embed-vllm / embed-tei | data | agents | observability.
+#
+# LUU Y: Compose 2.40 khong ho tro `include ... required: false`, nen file nay doi hoi du cac file ben duoi.
+# Hay dung `make up`: Makefile ghep bang `-f` va TU BO QUA file chua co (obs, knowledge, ...).
+name: vin-day28
+
+include:
+  - path: compose/infra.yaml        # Anh Tu: qdrant, embedding, litellm
+  - path: compose/data.yaml         # Trung Anh: postgres, minio, kafka, connect, seed, ...
+  - path: compose/agents.yaml       # Hoang: agent-api, mcp-actions, research-agent, sandbox-runner
+
+# Mang dung chung khai bao o goc (dinh nghia giong het cac file con nen Compose gop duoc). Ly do: file con
+# (vd agents.yaml dung agents-net nhung khong khai bao) bao "refers to undefined network" neu ghep thieu infra.yaml.
+# `models` (internal) do infra.yaml khai bao, `sandbox-net` do agents.yaml khai bao.
+networks:
+  core-net: {}
+  agents-net: {}
