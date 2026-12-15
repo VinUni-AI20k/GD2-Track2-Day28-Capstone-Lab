@@ -1,0 +1,14 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+pydantic==2.11.1
+httpx==0.28.1
+PyJWT==2.10.1
+prometheus-client==0.21.1
+langchain==0.3.21
+langchain-core==0.3.49
+langchain-openai==0.3.11
+langgraph==0.3.21
+langgraph-checkpoint-postgres==2.0.19
+psycopg[binary]==3.2.6
+psycopg-pool==3.2.6
+langfuse==2.60.1
