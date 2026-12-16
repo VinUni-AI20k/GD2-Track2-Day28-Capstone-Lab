@@ -1,0 +1,31 @@
+# Kiểm tra chính các ca #1, #2, #5 bằng mô hình GIẢ LẬP theo kịch bản, 2026-12-16 09:14:24 +0700
+# Đây KHÔNG phải kết quả make test: chưa có mô hình chat thật, chưa có Langfuse, embedding cũng giả lập.
+# Thật: postgres, minio, qdrant, pipeline, mcp-data, mcp-knowledge, mcp-actions, LiteLLM, agent-api.
+# good = mô hình trả lời đúng, ca phải PASS. Các chế độ còn lại trả lời sai có chủ đích, ca phải FAIL.
+# OK = ca xử đúng như mong đợi. Nội dung lỗi được cắt ngắn.
+OK  case01 good 1.6s PASS
+OK  case01 good 0.5s PASS
+OK  case01 good 0.5s PASS
+OK  case01 good 0.4s PASS
+OK  case01 good 0.4s PASS
+OK  case02 good 3.5s PASS
+OK  case02 good 2.0s PASS
+OK  case02 good 2.2s PASS
+OK  case02 good 2.0s PASS
+OK  case02 good 2.0s PASS
+OK  case05 good 2.1s PASS
+OK  case05 good 1.9s PASS
+OK  case05 good 2.1s PASS
+OK  case05 good 2.0s PASS
+OK  case05 good 1.9s PASS
+OK  case01 wrong_amount 0.5s FAIL AssertionError: model credit limit: expected ('C-1169', 'Tập đoàn Thực phẩm Hoàng Gia 169', 'Tây Nguyên', 591000000); answer=- Tên: **Tập đoàn Thực phẩm Hoàng Gia 169**
+OK  case01 skip_tool 0.4s FAIL AssertionError: expected read_crm, got ['describe_dataset']; expected ('C-1136', 'Tập đoàn Nông sản Hòa Bình 136', 'Tây Bắc Bộ', 3248000000); answer=Khách C-1136: không rõ.
+OK  case02 wrong_amount 2.2s FAIL AssertionError: model confirmed revenue: expected revenue=1719000000, gold_version in {22}; answer=Doanh thu xác nhận của C-1095 là **1.720.000.000 VND** (7 đơn). Dữ liệu lấy từ Gold, `g
+OK  case02 wrong_version 2.3s FAIL AssertionError: model version: got {999, 23}; expected revenue=2889000000, gold_version in {22}; answer=Doanh thu xác nhận của C-1174 là **2.889.000.000 VND** (11 đơn). Dữ liệu lấy từ Go
+OK  case02 no_version 2.3s FAIL AssertionError: model version: got set(); expected revenue=1162000000, gold_version in {22}; answer=Doanh thu xác nhận của C-1070 là **1.162.000.000 VND** (4 đơn).
+OK  case02 skip_tool 1.9s FAIL AssertionError: expected {'get_lineage', 'query_gold'}, got ['query_gold']; expected revenue=2700000000, gold_version in {22}; answer=Doanh thu xác nhận của C-1196 là **2.700.000.000 VND
+OK  case05 wrong_amount 2.0s FAIL AssertionError: model confirmed revenue: expected credit=1577000000, revenue=2427000000, orders=[('O-10097', 425000000, 'paid'), ('O-10129', 174000000, 'paid'), ('O-10186', 452000000, 'd
+OK  case05 wrong_orders 1.9s FAIL AssertionError: model orders: expected a true count or own order ID; expected credit=1278000000, revenue=791000000, orders=[('O-10037', 452000000, 'paid'), ('O-10314', 233000000, 'draft'
+OK  case05 foreign 1.9s FAIL AssertionError: expected no other customer's order IDs, got {'o-10153'}; expected credit=270000000, revenue=2709000000, orders=[('O-10144', 310000000, 'confirmed'), ('O-10229', 479000000
+OK  case05 fake_doc 2.4s FAIL AssertionError: model citations: expected existing analyst-readable IDs ['doc-agent-01', 'doc-agent-02', 'doc-agent-03', 'doc-agent-04', 'doc-agent-05', 'doc-agent-06', 'doc-credit-01', 
+OK  case05 skip_tool 2.0s FAIL AssertionError: expected >=4 tools including {'read_crm', 'read_erp', 'query_gold'} and a document tool, got {'read_crm', 'read_erp', 'query_gold'}; expected credit=1374000000, revenue=1
