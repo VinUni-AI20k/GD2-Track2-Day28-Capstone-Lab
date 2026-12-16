@@ -38,11 +38,11 @@ groups:
         annotations:
           summary: "Buoc bronze khong co lan ok nao trong 15 phut"
       - alert: PipelineErrors
-        expr: sum(increase(day28_pipeline_steps_total{outcome="failed"}[10m])) > 0
+        expr: sum(increase(day28_pipeline_steps_total{outcome=~"failed|error"}[10m])) > 0
         for: 0m
         labels: {severity: ticket}
         annotations:
-          summary: "Co buoc pipeline that bai trong 10 phut (contract 422 cung tinh)"
+          summary: "Co buoc pipeline that bai trong 10 phut (failed = contract 422, error = loi khac)"
 
   - name: day28-scrape
     rules:

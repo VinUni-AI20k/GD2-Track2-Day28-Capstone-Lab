@@ -14,7 +14,7 @@ Có 4 recording rule (`day28:chats:total_1h`, `day28:chat_availability:ratio_1h`
 ### Cảnh báo đã thử kích hoạt (2026-12-15)
 - **Tắt `sandbox-runner`** (`docker stop`): sau ~100 giây `ScrapeDown{job="sandbox-runner"}` chuyển `firing`; bật lại thì scrape hồi phục. Cùng lúc `ScrapeDown` đang `firing` đúng cho các target chưa chạy (`agent-api`, `mcp-actions`, `mcp-data`, `pipeline`), và `PipelineStalled` firing vì chưa có `pipeline`.
 - Lúc nhàn rỗi `ChatAvailabilityLow` và `ChatLatencyP95High` **không** báo (kiểm bởi `scripts/verify/cp6-observability.sh`).
-- **Chưa thực hiện:** kịch bản chuẩn của TEAM.md là tắt/bật `pipeline` (cần `pipeline` của Trung Anh). Script `cp6-observability.sh` tự làm: tắt → chờ `ScrapeDown/pipeline` firing → bật → chờ tắt.
+- **Tắt/bật `pipeline`** (kịch bản chuẩn của TEAM.md, 2026-12-16): tắt lúc 23:58:40, `ScrapeDown{job="pipeline"}` chuyển `firing` sau ~78 giây; bật lại lúc 00:00:02, cảnh báo tự tắt sau ~22 giây. Hai cảnh báo còn lại trong lúc thử là đúng thực tế: `ScrapeDown{job="mcp-data"}` (chưa có `mcp-data`) và `PipelineStalled` (không có lần chạy `bronze` CRM nào trong 15 phút vì chưa có Airflow chạy luồng CRM).
 
 ### Prometheus
 10 target đã cấu hình. Tại thời điểm đo **8/10 `up`**; 2 target còn lại là `mcp-data` và `pipeline` (Trung Anh, chưa có trên `main`). `litellm` scrape `/metrics/` (299 dòng `litellm_*`), `qdrant` scrape bằng bearer file.
