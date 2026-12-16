@@ -90,7 +90,8 @@ Xong khi: "Ai được phê duyệt hạn mức tín dụng?" trả đúng tài 
 - [x] Ca #1, #2, #5: chọn khách động từ dữ liệu, đối chiếu bằng SQL và `/tools/call`, không cố định ID hay số. Đã tự kiểm bằng mô hình giả lập.
 - [ ] Chạy ca #1, #2, #5 với mô hình chat thật.
 - [x] Chạy lại toàn bộ CP3 với seed khác (`SEED=2026`).
-- [ ] Ghi lỗi thật kèm nguyên nhân gốc vào `submission/parts/` ngay khi gặp. Viết mục 5, 9, 10, 11 và ghép `REPORT.md`.
+- [x] Ghi lỗi thật kèm nguyên nhân gốc. Viết mục 5, 9, 10, 11 và ghép `REPORT.md` bằng `python3 scripts/build-report.py`.
+- [ ] Ghép lại `REPORT.md` sau khi có 3 lượt `make test` và số đo đủ 22 container.
 
 ## 4. Chạy trên máy 8 GiB
 
