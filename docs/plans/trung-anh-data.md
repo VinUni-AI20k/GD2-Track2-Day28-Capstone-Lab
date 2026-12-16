@@ -87,8 +87,9 @@ Xong khi: "Ai được phê duyệt hạn mức tín dụng?" trả đúng tài 
 
 ### PR 6–7 · Kiểm thử và báo cáo
 
-- [ ] Ca #1, #2, #5: chọn khách động từ dữ liệu, đối chiếu bằng SQL hoặc `/tools/call`, không cố định ID hay số.
-- [ ] Chạy lại toàn bộ CP3 với seed khác.
+- [x] Ca #1, #2, #5: chọn khách động từ dữ liệu, đối chiếu bằng SQL và `/tools/call`, không cố định ID hay số. Đã tự kiểm bằng mô hình giả lập.
+- [ ] Chạy ca #1, #2, #5 với mô hình chat thật.
+- [x] Chạy lại toàn bộ CP3 với seed khác (`SEED=2026`).
 - [ ] Ghi lỗi thật kèm nguyên nhân gốc vào `submission/parts/` ngay khi gặp. Viết mục 5, 9, 10, 11 và ghép `REPORT.md`.
 
 ## 4. Chạy trên máy 8 GiB
