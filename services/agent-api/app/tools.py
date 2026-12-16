@@ -95,7 +95,11 @@ TOOL_SPECS: dict[str, tuple[type[BaseModel], str]] = {
         "Query published Gold: confirmed revenue and order counts per account, or totals per region. "
         "Results include gold_version.",
     ),
-    "get_lineage": (GetLineageArgs, "Get recent OpenLineage events showing where Gold data came from."),
+    "get_lineage": (
+        GetLineageArgs,
+        "Trace where Gold data came from: recent pipeline runs with input and output tables and "
+        "versions. Call it with query_gold whenever the user asks about source or version.",
+    ),
     "search_documents": (SearchDocumentsArgs, "Search internal policy documents by meaning."),
     "get_document": (GetDocumentArgs, "Get the full content of a policy document by doc_id."),
     "create_credit_request": (

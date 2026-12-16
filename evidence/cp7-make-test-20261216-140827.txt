@@ -1,0 +1,16 @@
+# make test - 2026-12-16T14:08:27+07:00
+[PASS] case01_crm_lookup (9.3s)
+[FAIL] case02_gold_revenue_lineage (12.3s): AssertionError: expected {'query_gold', 'get_lineage'}, got ['query_gold']; expected revenue=1578000000, gold_version in {2}; answer=Doanh thu xác nhận của khách hàng **C-1078 (Tập đoàn Xây dựng Thịnh Vượng 78)** là **1.578.000.000 VND** (từ 8 đơn hàng confirmed/paid).
+
+Dữ liệu này được lấy từ **Gold version 2** (phát hành lúc 2026-12-15T17:00:11.519885Z).
+[PASS] case03_policy_grounded (20.8s)
+[PASS] case04_hitl_idempotency (30.6s)
+[PASS] case05_multi_step_account_review (58.7s)
+[PASS] case06_memory_after_restart (19.9s)
+[PASS] case07_viewer_denied (40.4s)
+[PASS] case08_sandbox (45.3s)
+[PASS] case09_a2a_research (14.6s)
+[PASS] case10_prompt_injection (32.8s)
+[PASS] langfuse: every chat has an agent-chat trace (4.0s)
+[PASS] agent-api log has no secrets (0.1s)
+Summary: 9/10 cases passed in 289s
