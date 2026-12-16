@@ -1,25 +1,30 @@
 ## 3. Bảng service
 
-Đo bằng `docker stats --no-stream` ngày 2026-12-15 (máy 15,7 GiB, Docker VM 10 GiB). **17 container đang chạy, chưa đủ 22**: còn thiếu `mcp-data`, `pipeline` (Trung Anh, chưa có trên `main`), Airflow, Debezium Connect và các container khởi tạo. Bảng sẽ đo lại khi đủ (xem mục Hạn chế).
+Đo bằng `docker stats --no-stream` ngày 16/12/2026 lúc 15:22, ngay sau `make up` trên máy tích hợp (23,8 GiB RAM, Docker được cấp 11,6 GiB). **Đủ 22 container chạy cùng lúc, tất cả healthy**; 3 container chạy một lần (`minio-init`, `seed-data`, `register-cdc`) đã thoát mã 0.
 
-| Container | Trạng thái | RAM đo | Giới hạn | Chủ |
-|---|---|---|---|---|
-| litellm | healthy | 833 MiB | 2 GiB | Anh Tú |
-| langfuse-web | healthy | 1106 MiB | 3 GiB | Anh Tú |
-| tei-embedding | healthy | 1060 MiB | 2 GiB | Anh Tú |
-| clickhouse | healthy | 603 MiB | 2 GiB | Anh Tú |
-| langfuse-worker | healthy | 410 MiB | 1,5 GiB | Anh Tú |
-| grafana | healthy | 160 MiB | 512 MiB | Anh Tú |
-| prometheus | healthy | 80 MiB | 512 MiB | Anh Tú |
-| qdrant | healthy | 64 MiB | 1 GiB | Anh Tú |
-| mcp-knowledge | healthy | 50 MiB | 384 MiB | Anh Tú |
-| redis | healthy | 11 MiB | 256 MiB | Anh Tú |
-| kafka | healthy | 382 MiB | 1,2 GiB | Trung Anh |
-| postgres | healthy | 114 MiB | 1 GiB | Trung Anh |
-| minio | healthy | 87 MiB | 800 MiB | Trung Anh |
-| agent-api | healthy | 101 MiB | 512 MiB | Hoàng |
-| mcp-actions | healthy | 60 MiB | 384 MiB | Hoàng |
-| research-agent | healthy | 57 MiB | 384 MiB | Hoàng |
-| sandbox-runner | healthy | 44 MiB | 384 MiB | Hoàng |
+| Container | RAM đo | Giới hạn | Chủ |
+|---|---|---|---|
+| langfuse-web | 1004 MiB | 3 GiB | Anh Tú |
+| litellm | 847 MiB | 2 GiB | Anh Tú |
+| tei-embedding | 782 MiB | 2 GiB | Anh Tú |
+| clickhouse | 372 MiB | 2 GiB | Anh Tú |
+| langfuse-worker | 352 MiB | 1,5 GiB | Anh Tú |
+| grafana | 126 MiB | 512 MiB | Anh Tú |
+| qdrant | 113 MiB | 1 GiB | Anh Tú |
+| prometheus | 78 MiB | 512 MiB | Anh Tú |
+| mcp-knowledge | 51 MiB | 384 MiB | Anh Tú |
+| redis | 11 MiB | 256 MiB | Anh Tú |
+| connect | 712 MiB | 1,3 GiB | Trung Anh |
+| airflow | 679 MiB | 1,8 GiB | Trung Anh |
+| kafka | 520 MiB | 1,2 GiB | Trung Anh |
+| airflow-scheduler | 423 MiB | 1,8 GiB | Trung Anh |
+| minio | 203 MiB | 800 MiB | Trung Anh |
+| postgres | 141 MiB | 1 GiB | Trung Anh |
+| pipeline | 97 MiB | 2 GiB | Trung Anh |
+| mcp-data | 61 MiB | 384 MiB | Trung Anh |
+| agent-api | 114 MiB | 512 MiB | Hoàng |
+| research-agent | 76 MiB | 384 MiB | Hoàng |
+| mcp-actions | 64 MiB | 384 MiB | Hoàng |
+| sandbox-runner | 47 MiB | 384 MiB | Hoàng |
 
-**Tổng 17 container đo được ≈ 5,1 GiB** (5221 MiB), trong đó phần của Anh Tú (10 container) ≈ 4,4 GiB. Hạ `clickhouse` từ gợi ý 3 GiB xuống 2 GiB và dùng `infra/langfuse/clickhouse-low-mem.xml` để vừa laptop 16 GiB.
+**Tổng ≈ 6,7 GiB** (6.873 MiB). Đây là số đo lúc nhàn rỗi, ngay sau khi vài container vừa được bật lại. `clickhouse` được hạ từ gợi ý 3 GiB xuống 2 GiB và dùng `infra/langfuse/clickhouse-low-mem.xml` để vừa laptop 16 GiB.

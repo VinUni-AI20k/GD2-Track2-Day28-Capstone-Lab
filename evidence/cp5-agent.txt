@@ -1,0 +1,28 @@
+# cp5-agent - 2026-12-16T15:08:03+07:00 - host: Linux x86_64
+== API
+PASS  dang nhap sai -> 401
+PASS  khong token -> 401
+PASS  cong cu la -> 404
+PASS  viewer goi read_erp -> 403
+PASS  viewer goi ask_research_agent -> 403
+PASS  duyet khi khong co yeu cau -> 409
+probe: {"kernel":"6.6.87.2-microsoft-standard-WSL2","runtime":"runc"}
+PASS  /sandbox/probe
+== Nho hoi thoai sau khi restart agent-api
+{"status":"done","tool_calls":["read_crm"],"answer":"Hạn mức tín dụng của **C-1019** (Công ty TNHH Năng lượng Thăng Long 19) là **213.000.000 VND**.\n\nThông tin khác:\n- **Vùng**: Bắc Trung Bộ\n- **Phân khúc**: SME\n- **Trạng thái**: Hoạt động\n- **Cập nhật lần cuối**: 16/06/2026"}
+PASS  viewer xem thread cua analyst -> 404
+PASS  so message sau restart -> 4
+{"status":"done","tool_calls":[],"answer":"Khách hàng **C-1019** thuộc vùng **Bắc Trung Bộ**."}
+PASS  van nho khach C-1019
+== Ca chap nhan cua Hoang
+# make test - 2026-12-16T15:08:15+07:00
+[PASS] case04_hitl_idempotency (14.7s)
+[PASS] case08_sandbox (22.3s)
+[PASS] case09_a2a_research (6.3s)
+[PASS] case10_prompt_injection (6.2s)
+[PASS] langfuse: every chat has an agent-chat trace (6.7s)
+[PASS] agent-api log has no secrets (0.1s)
+Summary: 4/4 cases passed in 56s
+PASS  4 ca dat
+--- tong: 0 loi
+[cp5-agent] exit 0

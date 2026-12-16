@@ -7,8 +7,8 @@ IMAGES=(
   prom/prometheus:v3.5.0
   grafana/grafana:12.1.1
   ghcr.io/berriai/litellm:v1.111.0
-  langfuse/langfuse:3.227.1
-  langfuse/langfuse-worker:3.227.1
+  langfuse/langfuse:3.226.0
+  langfuse/langfuse-worker:3.226.0
   clickhouse/clickhouse-server:25.8.33.6-alpine
 )
 case "${EMBED_BACKEND:-$(grep -s '^EMBED_BACKEND=' .env | cut -d= -f2)}" in

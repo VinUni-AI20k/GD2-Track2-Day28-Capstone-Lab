@@ -2,7 +2,7 @@
 
 Cột "Đã kiểm" ghi rõ mức độ:
 - **Docker thật**: chạy trên toàn hệ, có file trong `evidence/`.
-- **Mô hình thật**: ca chấp nhận chạy trên toàn hệ, đã đạt một lần (xem mục 4).
+- **Mô hình thật**: ca chấp nhận chạy trên toàn hệ với Claude Haiku 4.5, đạt cả 3 lượt `make test` (xem mục 4).
 - **Cục bộ**: service, Postgres và LiteLLM thật, nhưng mô hình ngôn ngữ là bản giả.
 
 ### Ma trận quyền và ghi ERP

@@ -10,7 +10,7 @@ Một nhà phân phối thiết bị văn phòng cần trợ lý trả lời b�
 
 ## Chạy nhanh (máy trống, 8 lệnh)
 
-Cần: Docker Desktop (hoặc Docker Engine) có Compose v2, `make`, `bash`, `curl`, `jq`, `openssl`. Windows: dùng **WSL2** và bật *WSL integration* cho Docker Desktop. RAM đề nghị >= 12 GiB cấp cho Docker (xem [docs/CONTRACT-H3-H5-H6.md](docs/CONTRACT-H3-H5-H6.md)).
+Cần: Docker Desktop (hoặc Docker Engine) có Compose v2, `make`, `bash`, `curl`, `jq`, `openssl`, `python3`. Windows: dùng **WSL2** và bật *WSL integration* cho Docker Desktop. RAM đề nghị >= 12 GiB cấp cho Docker (xem [docs/CONTRACT-H3-H5-H6.md](docs/CONTRACT-H3-H5-H6.md)).
 
 ```bash
 git clone <link-repo-cua-nhom> && cd <thu-muc-repo>   # 1. lay ma nguon

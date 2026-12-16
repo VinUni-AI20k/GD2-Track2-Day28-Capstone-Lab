@@ -27,7 +27,7 @@ def main() -> None:
             if len(paths) > 1:  # one file per member, each under its own subheading
                 out.append(f"### Phần {match[2] or path.stem}")
             # Parts are one folder deeper than the report.
-            out.append(body.strip().replace("](../../", "](../"))
+            out.append(body.strip().replace("](../../", "](../").replace("](../images/", "](images/"))
     report = ROOT / "submission" / "REPORT.md"
     report.write_text("\n\n".join(out) + "\n", encoding="utf-8")
     print(f"Saved {report.relative_to(ROOT)}")

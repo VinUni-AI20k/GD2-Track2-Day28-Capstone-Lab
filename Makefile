@@ -3,7 +3,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-EMBED_BACKEND ?= $(or $(shell grep -s '^EMBED_BACKEND=' .env | cut -d= -f2),vllm)
+EMBED_BACKEND ?= $(or $(shell grep -s '^EMBED_BACKEND=' .env | cut -d= -f2),tei)
 PROFILES      ?= core data agents observability
 # Thu muc du an cho Compose = compose/ (duong dan trong cac file con tinh tu day, vd ../infra/...). Neu chay make trong WSL
 # nhung dung docker.exe cua Windows, truyen duong dan Windows:  make up PROJECT_DIR=$(wslpath -m .)/compose
@@ -31,14 +31,14 @@ models: ## Tai mo hinh embedding vao ./models (chi mot lan)
 pull: ## Keo truoc image cua cac service Anh Tu
 	@bash scripts/pull-images.sh
 
-up: init ## Dung toan he theo thu tu: core -> khoa LiteLLM -> cac profile con lai. Chay lai khong hong
+up: init models ## Dung toan he theo thu tu: core -> khoa LiteLLM -> cac profile con lai. Chay lai khong hong
 	@$(MAKE) --no-print-directory phase P="core"
 	@bash scripts/litellm-keys.sh
 	@rest="$(filter-out core,$(PROFILES))"; [ -z "$$rest" ] || $(MAKE) --no-print-directory phase P="$$rest"
 
 phase: # noi bo: bat mot nhom profile roi cho san sang
 	$(call dc,$(P)) up -d --build
-	@bash scripts/wait-ready.sh
+	@SERVICES="$$($(call dc,$(P)) config --services)" bash scripts/wait-ready.sh
 
 keys: ## Dang ky virtual key LiteLLM (co ngan sach)
 	@bash scripts/litellm-keys.sh

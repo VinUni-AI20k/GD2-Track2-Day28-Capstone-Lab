@@ -15,10 +15,10 @@ register() {  # alias key budget models(json) mcp_servers(json)
   local alias="$1" key="$2" budget="$3" models="$4" mcp="${5:-[]}"
   local perm="\"object_permission\":{\"mcp_servers\":${mcp}}"
   if curl -fsS -H "Authorization: Bearer ${LITELLM_MASTER_KEY}" "$URL/key/info?key=${key}" >/dev/null 2>&1; then
-    # Key da co: cap nhat quyen MCP (idempotent) de key cu khong bi 403 khi goi /mcp.
+    # Key da co: cap nhat quyen MCP (key cu khong bi 403 khi goi /mcp) va ngan sach theo .env.
     curl -fsS -X POST "$URL/key/update" -H "Authorization: Bearer ${LITELLM_MASTER_KEY}" -H "Content-Type: application/json" \
-      -d "{\"key\":\"${key}\",${perm}}" >/dev/null
-    echo "key ${alias}: da co (cap nhat quyen MCP)"; return
+      -d "{\"key\":\"${key}\",\"max_budget\":${budget},${perm}}" >/dev/null
+    echo "key ${alias}: da co (cap nhat quyen MCP, ngan sach ${budget} USD)"; return
   fi
   curl -fsS -X POST "$URL/key/generate" \
     -H "Authorization: Bearer ${LITELLM_MASTER_KEY}" -H "Content-Type: application/json" \

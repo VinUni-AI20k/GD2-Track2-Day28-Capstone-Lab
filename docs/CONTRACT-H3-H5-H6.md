@@ -56,7 +56,7 @@ Nguồn sự thật là [`.env.example`](../.env.example). `make init` sinh `.en
 
 | Biến | Dùng bởi | Ngân sách mặc định |
 |---|---|---|
-| `AGENT_LITELLM_KEY` | agent-api | 1.0 USD |
+| `AGENT_LITELLM_KEY` | agent-api | 3.0 USD |
 | `RESEARCH_LITELLM_KEY` | research-agent | 0.5 USD |
 | `PIPELINE_LITELLM_KEY` | pipeline (embed khi nạp tài liệu) | 0.5 USD |
 | `KNOWLEDGE_LITELLM_KEY` | mcp-knowledge (embed truy vấn) | 0.5 USD |

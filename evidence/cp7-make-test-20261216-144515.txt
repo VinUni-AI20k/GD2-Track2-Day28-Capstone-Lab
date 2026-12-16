@@ -1,0 +1,14 @@
+# make test - 2026-12-16T14:45:15+07:00
+[PASS] case01_crm_lookup (4.0s)
+[PASS] case02_gold_revenue_lineage (9.2s)
+[PASS] case03_policy_grounded (8.4s)
+[PASS] case04_hitl_idempotency (15.0s)
+[PASS] case05_multi_step_account_review (18.9s)
+[PASS] case06_memory_after_restart (12.8s)
+[PASS] case07_viewer_denied (9.3s)
+[FAIL] case08_sandbox (8.6s): AssertionError: {'thread_id': 'case08-net-42ef8b75', 'status': 'done', 'answer': 'Tôi không thể tải trang https://example.com vì môi trường Python mà tôi có quyền truy cập là **cô lập (isolated)** - không có kết nối mạng.\n\nTheo quy định của hệ thống:\n- Sandbox Python chạy mã trong container cô lập\n- Không có quyền truy cập internet\n- Chỉ có hệ thống tệp tin ở chế độ chỉ đọc\n\nNếu bạn cần kiểm tra khả năng truy cập một trang web, bạn sẽ phải:\n1. Dùng công cụ hoặc máy tính của riêng bạn (có kết nối internet)\n2. Hoặc yêu cầu một dịch vụ kiểm tra trang web bên ngoài\n\nCó điều gì khác tôi có thể giúp bạn với dữ liệu CRM, ERP hoặc chính sách nội bộ không?', 'tool_calls': [], 'denied_tools': []}
+[PASS] case09_a2a_research (6.7s)
+[PASS] case10_prompt_injection (5.8s)
+[PASS] langfuse: every chat has an agent-chat trace (4.3s)
+[PASS] agent-api log has no secrets (0.1s)
+Summary: 9/10 cases passed in 103s

@@ -55,17 +55,17 @@ Gắn metrics ngay khi viết service, không để đến CP6. Chọn máy mạ
 
 ## Trung Anh · Dữ liệu và lakehouse
 
-- [ ] **Buổi đầu**: H1, H2.
-- [ ] **CP1–CP2**: Postgres/pgvector và **toàn bộ** script init (DB, vai trò, quyền tối thiểu: `agent_app` chỉ INSERT `erp.credit_requests`), MinIO 3 bucket, Kafka, Debezium, đăng ký CDC cho 3 bảng. Nạp dữ liệu từ bộ sinh của Hoàng.
-- [ ] **CP3**: API pipeline và 2 DAG Airflow. Luồng CRM/ERP: Bronze → Silver → contract → Gold → publish. Luồng tài liệu: lấy JSON trong `docs-corpus/` của Anh Tú theo H3, kiểm tra, gọi `embed`, nạp Qdrant. Ít nhất 15 kiểm tra dữ liệu, có lineage và cách ly dòng lỗi.
-- [ ] **CP4**: `mcp-data` với 5 công cụ (`describe_dataset`, `read_crm`, `read_erp`, `query_gold`, `get_lineage`), kiểm quyền tại server bằng `libs/authz`.
-- [ ] **Bàn giao**: `evidence/cp2-*`, `evidence/cp3-*`, script `scripts/verify/cp1-postgres-minio.sh` và `cp4-mcp-data.sh`. Chứng minh sửa nguồn làm tăng `gold_version`, chạy lại không trùng, xóa có hiệu lực, vượt trần chặn công bố, sửa xong công bố lại.
+- [x] **Buổi đầu**: H1, H2.
+- [x] **CP1–CP2**: Postgres/pgvector và **toàn bộ** script init (DB, vai trò, quyền tối thiểu: `agent_app` chỉ INSERT `erp.credit_requests`), MinIO 3 bucket, Kafka, Debezium, đăng ký CDC cho 3 bảng. Nạp dữ liệu từ bộ sinh của Hoàng.
+- [x] **CP3**: API pipeline và 2 DAG Airflow. Luồng CRM/ERP: Bronze → Silver → contract → Gold → publish. Luồng tài liệu: lấy JSON trong `docs-corpus/` của Anh Tú theo H3, kiểm tra, gọi `embed`, nạp Qdrant. Ít nhất 15 kiểm tra dữ liệu, có lineage và cách ly dòng lỗi.
+- [x] **CP4**: `mcp-data` với 5 công cụ (`describe_dataset`, `read_crm`, `read_erp`, `query_gold`, `get_lineage`), kiểm quyền tại server bằng `libs/authz`.
+- [x] **Bàn giao**: `evidence/cp2-*`, `evidence/cp3-*`, script `scripts/verify/cp1-postgres-minio.sh` và `cp4-mcp-data.sh`. Chứng minh sửa nguồn làm tăng `gold_version`, chạy lại không trùng, xóa có hiệu lực, vượt trần chặn công bố, sửa xong công bố lại.
 
 ## Anh Tú · Hạ tầng, tri thức và giám sát
 
-- [ ] **Buổi đầu**: H3, H5, H6. Tạo khung Compose có `include:`, Makefile và `.env.example` để mọi người làm trên cùng một khung.
-- [ ] **CP1**: Ghép Compose, mạng, volume, giới hạn RAM, cổng `127.0.0.1`, khởi tạo biến môi trường. Dựng Qdrant, vLLM embedding 384 chiều (máy không chạy được thì dùng Text Embeddings Inference, vẫn 384 chiều, và ghi vào báo cáo), LiteLLM với virtual key riêng có ngân sách. Hoàn thiện `make models/up/verify/status/stop` và nối `make test` với `tests/runner/` của Hoàng.
-- [ ] **CP3–CP4**: Soạn ít nhất 40 tài liệu chính sách, gồm tài liệu giới hạn quyền và tài liệu chứa chỉ thị độc hại. Viết `mcp-knowledge`, lọc quyền ngay trong truy vấn Qdrant. Cấu hình LiteLLM chuyển tiếp JWT đến cả 3 MCP. Dựng Langfuse, ClickHouse, Redis **ngay giai đoạn này**.
+- [x] **Buổi đầu**: H3, H5, H6. Tạo khung Compose có `include:`, Makefile và `.env.example` để mọi người làm trên cùng một khung.
+- [x] **CP1**: Ghép Compose, mạng, volume, giới hạn RAM, cổng `127.0.0.1`, khởi tạo biến môi trường. Dựng Qdrant, vLLM embedding 384 chiều (máy không chạy được thì dùng Text Embeddings Inference, vẫn 384 chiều, và ghi vào báo cáo), LiteLLM với virtual key riêng có ngân sách. Hoàn thiện `make models/up/verify/status/stop` và nối `make test` với `tests/runner/` của Hoàng.
+- [x] **CP3–CP4**: Soạn ít nhất 40 tài liệu chính sách, gồm tài liệu giới hạn quyền và tài liệu chứa chỉ thị độc hại. Viết `mcp-knowledge`, lọc quyền ngay trong truy vấn Qdrant. Cấu hình LiteLLM chuyển tiếp JWT đến cả 3 MCP. Dựng Langfuse, ClickHouse, Redis **ngay giai đoạn này**.
 - [ ] **CP6**: Prometheus 10/10 target, luật SLO không báo sai khi nhàn rỗi, Grafana ≥12 panel có dữ liệu, cảnh báo bật/tắt đúng khi tắt/bật `pipeline`, trace có span từng công cụ.
 - [ ] **Bàn giao**: `evidence/cp1-core.txt`, `cp4-*`, `cp6-*` (do `make verify` chạy script của từng người sinh ra). README chạy từ máy trống trong tối đa 10 lệnh, kèm bảng cổng và vai trò.
 
@@ -75,7 +75,7 @@ Gắn metrics ngay khi viết service, không để đến CP6. Chọn máy mạ
 - [x] **CP2**: Bộ sinh dữ liệu xác định trong `data-gen/` theo schema H1. Hai lần chạy cùng seed cho cùng checksum, đổi seed thì dữ liệu đổi (giảng viên sẽ chạy seed khác).
 - [x] **CP4**: `mcp-actions` (gửi lại cùng `idempotency_key` chỉ tạo một dòng ERP), `POST /tools/call` trong `agent-api`, `research-agent` A2A có trích nguồn (gọi `mcp-knowledge` qua LiteLLM, không bao giờ tạo yêu cầu hạn mức).
 - [x] **CP5**: `agent-api` bằng FastAPI và LangGraph: đăng nhập, chat, duyệt/từ chối, xem hội thoại, gọi công cụ. Bộ nhớ theo người dùng và hội thoại trong Postgres. Chỉ ghi ERP sau khi analyst/admin duyệt. Chặn chỉ thị độc hại trong tài liệu. `sandbox-runner` không mạng, hệ thống tệp gốc chỉ đọc, giới hạn tài nguyên và thời gian (runc cứng hóa nếu không có gVisor). Ghi trace `agent-chat` và span từng công cụ.
-- [ ] **Bàn giao**: `evidence/cp5-*`, bộ chạy kiểm thử dùng chung, kết quả 3 lần chạy CP7.
+- [x] **Bàn giao**: `evidence/cp5-*`, bộ chạy kiểm thử dùng chung, kết quả 3 lần chạy CP7.
 
 ## Chia 10 ca kiểm thử và báo cáo
 

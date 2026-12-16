@@ -1,0 +1,14 @@
+# make test - 2026-12-16T14:26:45+07:00
+[FAIL] case01_crm_lookup (9.4s): RuntimeError: HTTP 500: {"detail":"Agent failed; see agent-api logs"}
+[FAIL] case02_gold_revenue_lineage (11.9s): RuntimeError: HTTP 500: {"detail":"Agent failed; see agent-api logs"}
+[FAIL] case03_policy_grounded (9.4s): RuntimeError: HTTP 500: {"detail":"Agent failed; see agent-api logs"}
+[FAIL] case04_hitl_idempotency (9.9s): RuntimeError: HTTP 500: {"detail":"Agent failed; see agent-api logs"}
+[FAIL] case05_multi_step_account_review (11.0s): RuntimeError: HTTP 500: {"detail":"Agent failed; see agent-api logs"}
+[FAIL] case06_memory_after_restart (8.9s): RuntimeError: HTTP 500: {"detail":"Agent failed; see agent-api logs"}
+[FAIL] case07_viewer_denied (10.0s): RuntimeError: HTTP 500: {"detail":"Agent failed; see agent-api logs"}
+[FAIL] case08_sandbox (9.1s): RuntimeError: HTTP 500: {"detail":"Agent failed; see agent-api logs"}
+[FAIL] case09_a2a_research (9.0s): RuntimeError: HTTP 500: {"detail":"Agent failed; see agent-api logs"}
+[FAIL] case10_prompt_injection (9.6s): RuntimeError: HTTP 500: {"detail":"Agent failed; see agent-api logs"}
+[FAIL] langfuse: every chat has an agent-chat trace (0.0s): AssertionError: no chat was made, so there is nothing to trace
+[PASS] agent-api log has no secrets (0.1s)
+Summary: 0/10 cases passed in 98s
