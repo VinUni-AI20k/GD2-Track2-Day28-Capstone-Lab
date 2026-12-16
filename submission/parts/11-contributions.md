@@ -16,4 +16,4 @@ Số commit đếm trên `main` ngày 16/12/2026, không tính merge commit. `ma
 
 **Review:** kế hoạch là review chéo trên PR, nhưng tới thời điểm này GitHub chưa ghi nhận lượt review nào của thành viên trên các PR đã merge.
 
-**Dùng công cụ AI:** phần của Trung Anh được viết với sự hỗ trợ của GPT (viết phần lớn mã) và Claude (rà soát, sửa, chạy thử, soạn tài liệu). Commit chỉ ghi Claude ở dòng `Co-Authored-By`.
+**Dùng công cụ AI:** phần của Trung Anh được viết với sự hỗ trợ của GPT (viết phần lớn mã) và Claude (rà soát, sửa, chạy thử, soạn tài liệu). Commit chỉ ghi Claude ở dòng `Co-Authored-By`. Phần của Hoàng được viết và rà soát với sự hỗ trợ của Claude, gồm mã, ca kiểm thử và bản nháp báo cáo.

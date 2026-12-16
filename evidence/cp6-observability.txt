@@ -1,10 +1,10 @@
-# cp6-observability - 2026-12-16T15:09:12+07:00 - host: Linux x86_64
+# cp6-observability - 2026-12-16T15:49:55+07:00 - host: Linux x86_64
 == Prometheus
 PASS  Prometheus ready
 PASS  Prometheus 10/10 target up
 PASS  moi luat SLO health=ok
 == Canh bao khong bao sai khi nhan roi
-FAIL  SLO chat bao sai khi nhan roi: ChatAvailabilityLow/-
+PASS  ChatAvailabilityLow/ChatLatencyP95High khong bao khi nhan roi
 == Canh bao bat/tat khi tat/bat pipeline
 PASS  truoc khi tat: khong co ScrapeDown/pipeline
 PASS  tat pipeline -> ScrapeDown/pipeline firing
@@ -15,7 +15,7 @@ PASS  datasource Prometheus OK
 PASS  dashboard co 13 panel (>= 12)
 PASS  13/13 panel co du lieu (>= 12)
 == Langfuse trace theo sessionId = <user>:<thread>
-PASS  co 15 trace voi sessionId dang <user>:<thread>
-PASS  trace co span theo tung cong cu (8 ten span khac nhau)
---- tong: 1 loi
-[cp6-observability] exit 1
+PASS  co 9 trace voi sessionId dang <user>:<thread>
+PASS  trace co span theo tung cong cu (11 ten span khac nhau)
+--- tong: 0 loi
+[cp6-observability] exit 0
