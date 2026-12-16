@@ -1,0 +1,55 @@
+# Diễn tập luồng dữ liệu, gọi trực tiếp 5 bước pipeline theo đúng thứ tự DAG (không bật Airflow), kết thúc lúc 2026-12-16 09:44:30 +0700
+# Nguồn thật: Postgres -> Debezium -> Kafka -> pipeline -> Delta trên MinIO. Khách C-97777 do kịch bản tạo và xóa.
+# Mỗi dòng phản hồi được cắt ngắn. Lượt có Airflow thật: cp3-pipeline.txt và cp3-seed-2026.txt.
+== 0. Trạng thái đầu
+  GET /publication: HTTP 200 {"gold_version": 22, "region_summary_version": 22, "published_at": "2026-12-15T15:22:15.533118Z", "cdc_delay_seconds": 66.52511811256409}
+== 1. Thêm khách C-97777 (mid, hạn mức 1 tỷ) với 3 đơn: confirmed 100 triệu, paid 50 triệu, draft 999 triệu
+  bronze: HTTP 200 {"changed": true, "rows": 4, "quarantined": 0, "bronze_version": 27}
+  silver: HTTP 200 {"changed": true, "silver_versions": {"accounts": 27, "orders": 9, "credit_requests": 0}}
+  contract: HTTP 200 {"changed": false, "ok": true, "bronze_version": 27, "silver_versions": {"accounts": 27, "orders": 9, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "checks": [{"name": "accounts_unique_id", "description": "IDs are unique", "count": 0}, {"name": "accounts_required_stri
+  gold: HTTP 200 {"changed": true, "bronze_version": 27, "silver_versions": {"accounts": 27, "orders": 9, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "gold_version": 23, "region_summary_version": 23}
+  publish: HTTP 200 {"changed": true, "serving_repaired": true, "bronze_version": 27, "silver_versions": {"accounts": 27, "orders": 9, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "gold_version": 23, "region_summary_version": 23, "published_at": "2026-12-16T02:43:28.144607Z", "cdc_delay
+  GET /facts/C-97777: HTTP 200 {"account_id": "C-97777", "display_name": "Khách diễn tập", "region": "Tây Nguyên", "segment": "mid", "status": "active", "credit_vnd": 1000000000, "confirmed_orders": 2, "confirmed_total_vnd": 150000000, "open_credit_requests": 0, "gold_version": 23, "published_at": "2026-12-16T02:43:28.144607Z"}
+== 2. Sửa CRM: hạn mức 1 tỷ -> 1,5 tỷ
+  bronze: HTTP 200 {"changed": true, "rows": 1, "quarantined": 0, "bronze_version": 28}
+  silver: HTTP 200 {"changed": true, "silver_versions": {"accounts": 28, "orders": 9, "credit_requests": 0}}
+  contract: HTTP 200 {"changed": false, "ok": true, "bronze_version": 28, "silver_versions": {"accounts": 28, "orders": 9, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "checks": [{"name": "accounts_unique_id", "description": "IDs are unique", "count": 0}, {"name": "accounts_required_stri
+  gold: HTTP 200 {"changed": true, "bronze_version": 28, "silver_versions": {"accounts": 28, "orders": 9, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "gold_version": 24, "region_summary_version": 24}
+  publish: HTTP 200 {"changed": true, "serving_repaired": true, "bronze_version": 28, "silver_versions": {"accounts": 28, "orders": 9, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "gold_version": 24, "region_summary_version": 24, "published_at": "2026-12-16T02:43:39.901439Z", "cdc_delay
+  GET /facts/C-97777: HTTP 200 {"account_id": "C-97777", "display_name": "Khách diễn tập", "region": "Tây Nguyên", "segment": "mid", "status": "active", "credit_vnd": 1500000000, "confirmed_orders": 2, "confirmed_total_vnd": 150000000, "open_credit_requests": 0, "gold_version": 24, "published_at": "2026-12-16T02:43:39.901439Z"}
+== 3. Vượt trần phân khúc mid (2 tỷ): hạn mức -> 5 tỷ
+  bronze: HTTP 200 {"changed": true, "rows": 1, "quarantined": 0, "bronze_version": 29}
+  silver: HTTP 200 {"changed": true, "silver_versions": {"accounts": 29, "orders": 9, "credit_requests": 0}}
+  contract: HTTP 422 {"message": "Data contract failed", "failed": [{"name": "accounts_credit_cap", "description": "Credit does not exceed its segment cap", "count": 1, "keys": ["C-97777"]}]}
+  Gold đang công bố phải giữ nguyên:
+  GET /facts/C-97777: HTTP 200 {"account_id": "C-97777", "display_name": "Khách diễn tập", "region": "Tây Nguyên", "segment": "mid", "status": "active", "credit_vnd": 1500000000, "confirmed_orders": 2, "confirmed_total_vnd": 150000000, "open_credit_requests": 0, "gold_version": 24, "published_at": "2026-12-16T02:43:39.901439Z"}
+== 4. Sửa lại: hạn mức -> 1,8 tỷ
+  bronze: HTTP 200 {"changed": true, "rows": 1, "quarantined": 0, "bronze_version": 30}
+  silver: HTTP 200 {"changed": true, "silver_versions": {"accounts": 30, "orders": 9, "credit_requests": 0}}
+  contract: HTTP 200 {"changed": false, "ok": true, "bronze_version": 30, "silver_versions": {"accounts": 30, "orders": 9, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "checks": [{"name": "accounts_unique_id", "description": "IDs are unique", "count": 0}, {"name": "accounts_required_stri
+  gold: HTTP 200 {"changed": true, "bronze_version": 30, "silver_versions": {"accounts": 30, "orders": 9, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "gold_version": 25, "region_summary_version": 25}
+  publish: HTTP 200 {"changed": true, "serving_repaired": true, "bronze_version": 30, "silver_versions": {"accounts": 30, "orders": 9, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "gold_version": 25, "region_summary_version": 25, "published_at": "2026-12-16T02:44:03.711238Z", "cdc_delay
+  GET /facts/C-97777: HTTP 200 {"account_id": "C-97777", "display_name": "Khách diễn tập", "region": "Tây Nguyên", "segment": "mid", "status": "active", "credit_vnd": 1800000000, "confirmed_orders": 2, "confirmed_total_vnd": 150000000, "open_credit_requests": 0, "gold_version": 25, "published_at": "2026-12-16T02:44:03.711238Z"}
+== 5. Chạy lại khi nguồn không đổi, 2 lần
+  GET /tables: HTTP 200 {"bronze/cdc": {"version": 30, "rows": 3156}, "quarantine/cdc_events": {"version": 7, "rows": 8}, "silver/accounts": {"version": 30, "rows": 201}, "silver/orders": {"version": 9, "rows": 2003}, "silver/credit_requests": {"version": 0, "rows": 300}, "gold/account_facts": {"version": 25, "rows": 201}, "gold/region_summary": {"version": 25, "rows": 8}, "bronze/documents": {"version": 21, "rows": 65}, "silver/documents":
+  bronze: HTTP 200 {"changed": false, "rows": 0, "quarantined": 0, "bronze_version": 30}
+  bronze: HTTP 200 {"changed": false, "rows": 0, "quarantined": 0, "bronze_version": 30}
+  GET /tables: HTTP 200 {"bronze/cdc": {"version": 30, "rows": 3156}, "quarantine/cdc_events": {"version": 7, "rows": 8}, "silver/accounts": {"version": 30, "rows": 201}, "silver/orders": {"version": 9, "rows": 2003}, "silver/credit_requests": {"version": 0, "rows": 300}, "gold/account_facts": {"version": 25, "rows": 201}, "gold/region_summary": {"version": 25, "rows": 8}, "bronze/documents": {"version": 21, "rows": 65}, "silver/documents":
+  GET /publication: HTTP 200 {"gold_version": 25, "region_summary_version": 25, "published_at": "2026-12-16T02:44:03.711238Z", "cdc_delay_seconds": 11.338238000869751}
+== 6. Lineage của bước gold mới nhất
+  gold_version: 25
+  COMPLETE silver_to_gold run 3d2b1a03 airflow_run_id walkthrough-a443c2a5
+    vào: [('silver/accounts', 'v?', None), ('silver/orders', 'v?', None), ('silver/credit_requests', 'v?', None)]
+    ra : [('gold/account_facts', 'v25', 201), ('gold/region_summary', 'v25', 8)]
+  START silver_to_gold run 3d2b1a03 airflow_run_id walkthrough-a443c2a5
+    vào: [('silver/accounts', 'v?', None), ('silver/orders', 'v?', None), ('silver/credit_requests', 'v?', None)]
+    ra : [('gold/account_facts', 'v?', None), ('gold/region_summary', 'v?', None)]
+== 7. Xóa khách C-97777
+  bronze: HTTP 200 {"changed": true, "rows": 4, "quarantined": 0, "bronze_version": 31}
+  silver: HTTP 200 {"changed": true, "silver_versions": {"accounts": 31, "orders": 10, "credit_requests": 0}}
+  contract: HTTP 200 {"changed": false, "ok": true, "bronze_version": 31, "silver_versions": {"accounts": 31, "orders": 10, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "checks": [{"name": "accounts_unique_id", "description": "IDs are unique", "count": 0}, {"name": "accounts_required_str
+  gold: HTTP 200 {"changed": true, "bronze_version": 31, "silver_versions": {"accounts": 31, "orders": 10, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "gold_version": 26, "region_summary_version": 26}
+  publish: HTTP 200 {"changed": true, "serving_repaired": true, "bronze_version": 31, "silver_versions": {"accounts": 31, "orders": 10, "credit_requests": 0}, "contract_hash": "4fb4117beac7df4e361b748b5e26495de5d02165c952143114f6feedff28f388", "gold_version": 26, "region_summary_version": 26, "published_at": "2026-12-16T02:44:29.856986Z", "cdc_dela
+  GET /facts/C-97777: HTTP 404 {"message": "Account not in published Gold"}
+  dòng còn trong serving: 0
+  GET /publication: HTTP 200 {"gold_version": 26, "region_summary_version": 26, "published_at": "2026-12-16T02:44:29.856986Z", "cdc_delay_seconds": 11.830986022949219}
