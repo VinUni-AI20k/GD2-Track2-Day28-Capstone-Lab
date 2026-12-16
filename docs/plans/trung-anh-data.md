@@ -81,9 +81,9 @@ Xong khi: "Ai được phê duyệt hạn mức tín dụng?" trả đúng tài 
 
 ### PR 5 · `mcp-data`
 
-- [ ] 5 công cụ, cổng 28112, kiểm JWT từ header ở từng công cụ. Gold đọc qua API pipeline, CRM/ERP đọc Postgres bằng phiên chỉ đọc.
-- [ ] Kết quả từ Gold luôn kèm `gold_version`. Docstring nêu khi nào dùng, tham số và quyền.
-- [ ] `scripts/verify/cp4-mcp-data.sh`: đủ ma trận 4 vai trò × 5 công cụ, thêm token hết hạn, sai chữ ký và `alg=none`.
+- [x] 5 công cụ, cổng 28112 (trong container 8000), kiểm JWT từ header ở từng công cụ. Gold đọc qua API pipeline, CRM/ERP đọc Postgres bằng phiên chỉ đọc.
+- [x] Kết quả từ Gold luôn kèm `gold_version`. Docstring nêu khi nào dùng, tham số và quyền.
+- [x] `scripts/verify/cp4-mcp-data.sh`: đủ ma trận 4 vai trò × 5 công cụ, thêm token hết hạn, sai chữ ký và `alg=none`.
 
 ### PR 6–7 · Kiểm thử và báo cáo
 
