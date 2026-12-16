@@ -14,6 +14,8 @@ Sau mỗi lượt, bộ chạy còn kiểm hai điều và cả 3 lượt đều
 
 Máy chạy: Windows 11, WSL2 Ubuntu, 20 luồng CPU, 23,8 GiB RAM; Docker Engine 28.4.0 được cấp 11,6 GiB; đủ 22 container.
 
+**Kiểm chéo trên máy khác:** Anh Tú chạy một lượt lúc 15:11 cùng ngày trên máy riêng với Claude Haiku 5.5, cũng đạt **10/10** (`evidence/cp7-make-test-20261216-151101.txt`).
+
 ### Các lượt trước đó
 
 Ba lượt trên không phải lần chạy đầu tiên. Các lượt trước đã giúp tìm ra lỗi, chi tiết ở mục 9.

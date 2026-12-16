@@ -38,7 +38,7 @@ Trung Anh kiểm vùng dữ liệu trên macOS arm64, Docker được cấp 3,8 
 | Thành phần | Giá trị |
 |---|---|
 | Runtime sandbox | `runc` cứng hóa, không có gVisor (chi tiết ở mục 6) |
-| Mô hình chat `llm` | Claude Haiku 4.5. Ba lượt `make test` để nộp gọi qua một máy chủ LiteLLM khác (`litellm_proxy/claude-haiku-4-5-20251001`); trước đó nhóm dùng OpenRouter |
+| Mô hình chat `llm` | Claude Haiku 4.5. Ba lượt `make test` để nộp gọi qua một máy chủ LiteLLM khác (`litellm_proxy/claude-haiku-4-5-20251001`); Anh Tú kiểm chéo bằng Claude Haiku 5.5. Danh sách mô hình đã thử ở mục 8 |
 | Mô hình `embed` | TEI `cpu-1.8` cục bộ, `paraphrase-multilingual-MiniLM-L12-v2`, 384 chiều |
 
 ### Điều chỉnh riêng cho máy Anh Tú (không đưa vào repo)
@@ -49,32 +49,32 @@ Trung Anh kiểm vùng dữ liệu trên macOS arm64, Docker được cấp 3,8 
 
 Đo bằng `docker stats --no-stream` ngày 16/12/2026 lúc 15:22, ngay sau `make up` trên máy tích hợp (23,8 GiB RAM, Docker được cấp 11,6 GiB). **Đủ 22 container chạy cùng lúc, tất cả healthy**; 3 container chạy một lần (`minio-init`, `seed-data`, `register-cdc`) đã thoát mã 0.
 
-| Container | RAM đo | Giới hạn | Chủ |
-|---|---|---|---|
-| langfuse-web | 1004 MiB | 3 GiB | Anh Tú |
-| litellm | 847 MiB | 2 GiB | Anh Tú |
-| tei-embedding | 782 MiB | 2 GiB | Anh Tú |
-| clickhouse | 372 MiB | 2 GiB | Anh Tú |
-| langfuse-worker | 352 MiB | 1,5 GiB | Anh Tú |
-| grafana | 126 MiB | 512 MiB | Anh Tú |
-| qdrant | 113 MiB | 1 GiB | Anh Tú |
-| prometheus | 78 MiB | 512 MiB | Anh Tú |
-| mcp-knowledge | 51 MiB | 384 MiB | Anh Tú |
-| redis | 11 MiB | 256 MiB | Anh Tú |
-| connect | 712 MiB | 1,3 GiB | Trung Anh |
-| airflow | 679 MiB | 1,8 GiB | Trung Anh |
-| kafka | 520 MiB | 1,2 GiB | Trung Anh |
-| airflow-scheduler | 423 MiB | 1,8 GiB | Trung Anh |
-| minio | 203 MiB | 800 MiB | Trung Anh |
-| postgres | 141 MiB | 1 GiB | Trung Anh |
-| pipeline | 97 MiB | 2 GiB | Trung Anh |
-| mcp-data | 61 MiB | 384 MiB | Trung Anh |
-| agent-api | 114 MiB | 512 MiB | Hoàng |
-| research-agent | 76 MiB | 384 MiB | Hoàng |
-| mcp-actions | 64 MiB | 384 MiB | Hoàng |
-| sandbox-runner | 47 MiB | 384 MiB | Hoàng |
+| Container | Máy tích hợp (Hoàng) | Máy Anh Tú | Giới hạn | Chủ |
+|---|---|---|---|---|
+| langfuse-web | 1004 MiB | 992 MiB | 3 GiB | Anh Tú |
+| litellm | 847 MiB | 1013 MiB | 2 GiB | Anh Tú |
+| tei-embedding | 782 MiB | 964 MiB | 2 GiB | Anh Tú |
+| clickhouse | 372 MiB | 331 MiB | 2 GiB | Anh Tú |
+| langfuse-worker | 352 MiB | 381 MiB | 1,5 GiB | Anh Tú |
+| grafana | 126 MiB | 112 MiB | 512 MiB | Anh Tú |
+| qdrant | 113 MiB | 49 MiB | 1 GiB | Anh Tú |
+| prometheus | 78 MiB | 69 MiB | 512 MiB | Anh Tú |
+| mcp-knowledge | 51 MiB | 52 MiB | 384 MiB | Anh Tú |
+| redis | 11 MiB | 11 MiB | 256 MiB | Anh Tú |
+| connect | 712 MiB | 629 MiB | 1,3 GiB | Trung Anh |
+| airflow | 679 MiB | chưa chạy | 1,8 GiB | Trung Anh |
+| kafka | 520 MiB | 372 MiB | 1,2 GiB | Trung Anh |
+| airflow-scheduler | 423 MiB | chưa chạy | 1,8 GiB | Trung Anh |
+| minio | 203 MiB | 120 MiB | 800 MiB | Trung Anh |
+| postgres | 141 MiB | 127 MiB | 1 GiB | Trung Anh |
+| pipeline | 97 MiB | 85 MiB | 2 GiB | Trung Anh |
+| mcp-data | 61 MiB | 64 MiB | 384 MiB | Trung Anh |
+| agent-api | 114 MiB | 118 MiB | 512 MiB | Hoàng |
+| research-agent | 76 MiB | 78 MiB | 384 MiB | Hoàng |
+| mcp-actions | 64 MiB | 64 MiB | 384 MiB | Hoàng |
+| sandbox-runner | 47 MiB | 47 MiB | 384 MiB | Hoàng |
 
-**Tổng ≈ 6,7 GiB** (6.873 MiB). Đây là số đo lúc nhàn rỗi, ngay sau khi vài container vừa được bật lại. `clickhouse` được hạ từ gợi ý 3 GiB xuống 2 GiB và dùng `infra/langfuse/clickhouse-low-mem.xml` để vừa laptop 16 GiB.
+**Tổng trên máy tích hợp ≈ 6,7 GiB** (6.873 MiB, 22 container). Máy Anh Tú (15,7 GiB RAM, Docker được cấp 10 GiB) đo cùng ngày được ≈ 5,5 GiB (5.668 MiB) với 20 container, chưa bật Airflow. Số của máy tích hợp đo lúc nhàn rỗi, ngay sau khi vài container vừa được bật lại. `clickhouse` được hạ từ gợi ý 3 GiB xuống 2 GiB và dùng `infra/langfuse/clickhouse-low-mem.xml` để vừa laptop 16 GiB. Sau khi đặt `TOKENIZATION_WORKERS=2`, `tei-embedding` giữ dưới 1 GiB trên cả hai máy.
 
 ## 4. Kết quả kiểm thử
 
@@ -91,6 +91,8 @@ Ba lượt liên tiếp ngày 16/12/2026, đủ 10 ca, mô hình Claude Haiku 4.
 Sau mỗi lượt, bộ chạy còn kiểm hai điều và cả 3 lượt đều đạt: mọi hội thoại có trace `agent-chat` trong Langfuse theo `sessionId = <user>:<thread>`, và log `agent-api` không chứa khóa.
 
 Máy chạy: Windows 11, WSL2 Ubuntu, 20 luồng CPU, 23,8 GiB RAM; Docker Engine 28.4.0 được cấp 11,6 GiB; đủ 22 container.
+
+**Kiểm chéo trên máy khác:** Anh Tú chạy một lượt lúc 15:11 cùng ngày trên máy riêng với Claude Haiku 5.5, cũng đạt **10/10** (`evidence/cp7-make-test-20261216-151101.txt`).
 
 ### Các lượt trước đó
 
@@ -237,7 +239,7 @@ Ngoài ra container chạy với `cap_drop=ALL`, `no-new-privileges`, 0,5 CPU, l
 | `ChatAvailabilityLow` | tỷ lệ chat thành công 1h < 99% | 2 phút | chỉ khi có ≥ 10 lượt chat trong 1h |
 | `ChatLatencyP95High` | p95 độ trễ `/chat` > 20 s (5 phút) | 2 phút | chỉ khi có ≥ 5 lượt chat trong 5 phút |
 | `PipelineStalled` | bước `bronze` không có lần `ok` nào trong 15 phút | 1 phút | `or vector(0)` để vẫn báo khi chưa có số liệu |
-| `PipelineErrors` | có bước pipeline `failed` hoặc `error` trong 10 phút (gồm contract 422) | 0 | — |
+| `PipelineErrors` | có bước pipeline `failed` (contract 422) hoặc `error` (lỗi khác) trong 10 phút | 0 | — |
 | `ScrapeDown` | `up == 0` | 1 phút | — |
 
 Có 4 recording rule (`day28:chats:total_1h`, `day28:chat_availability:ratio_1h`, `day28:chats:total_5m`, `day28:chat_latency_p95:5m`); tất cả 9 luật `health=ok` (`promtool` hợp lệ).
@@ -246,39 +248,71 @@ Có 4 recording rule (`day28:chats:total_1h`, `day28:chat_availability:ratio_1h`
 - **Tắt `sandbox-runner`** (`docker stop`): sau ~100 giây `ScrapeDown{job="sandbox-runner"}` chuyển `firing`; bật lại thì scrape hồi phục. Cùng lúc `ScrapeDown` đang `firing` đúng cho các target chưa chạy (`agent-api`, `mcp-actions`, `mcp-data`, `pipeline`), và `PipelineStalled` firing vì chưa có `pipeline`.
 - Lúc nhàn rỗi `ChatAvailabilityLow` và `ChatLatencyP95High` **không** báo (kiểm bởi `scripts/verify/cp6-observability.sh`).
 - **Tắt/bật `pipeline`** (kịch bản chuẩn của TEAM.md, 2026-12-16): tắt lúc 23:58:40, `ScrapeDown{job="pipeline"}` chuyển `firing` sau ~78 giây; bật lại lúc 00:00:02, cảnh báo tự tắt sau ~22 giây. Hai cảnh báo còn lại trong lúc thử là đúng thực tế: `ScrapeDown{job="mcp-data"}` (chưa có `mcp-data`) và `PipelineStalled` (không có lần chạy `bronze` CRM nào trong 15 phút vì chưa có Airflow chạy luồng CRM).
-
-- **`ChatAvailabilityLow` đã kích hoạt thật (2026-12-16)**: nhiều lượt chat lỗi lúc 14:55 vì hết ngân sách LiteLLM, tỷ lệ thành công trong 1 giờ còn 82%. Cảnh báo bật đúng.
+- **Quan sát thật (2026-12-16):** ngay sau các lượt chạy lỗi (credit LLM hết, bước `bronze` lỗi khi chưa có CDC), `PipelineErrors` và `ChatAvailabilityLow` chuyển `firing` **đúng**: tỷ lệ chat thành công 1 giờ đo được 93,2% (< 99%) và có 5 lỗi pipeline trong 10 phút. Hai cảnh báo này chỉ tắt khi lỗi trôi ra khỏi cửa sổ, nên tiêu chí "không báo sai khi nhàn rỗi" chỉ kiểm sau khi hệ thống yên ổn đủ lâu.
+- **Trên máy tích hợp (2026-12-16):** `ChatAvailabilityLow` cũng bật đúng sau khi `agent-api` hết ngân sách LiteLLM lúc 14:55 (tỷ lệ thành công trong 1 giờ còn 82%), rồi tự tắt lúc 15:46 khi các lỗi đã qua mốc 1 giờ.
 
 ### Prometheus
-**10/10 target `up`** trên máy tích hợp ngày 16/12/2026 (`evidence/cp6-observability.txt`): `agent-api`, `litellm`, `mcp-data`, `mcp-knowledge`, `mcp-actions`, `pipeline`, `research-agent`, `sandbox-runner`, `qdrant`, `prometheus`. `litellm` scrape ở `/metrics/`, `qdrant` scrape bằng bearer file.
+10 target đã cấu hình. Đo 2026-12-16: **10/10 `up`**. `mcp-data` là bản của Trung Anh trên `main`, cổng trong container 8000; `pipeline` scrape ở cổng 28116. `litellm` scrape `/metrics/` (299 dòng `litellm_*`), `qdrant` scrape bằng bearer file.
 
 ### Grafana
-Datasource và dashboard `day28` được nạp tự động, dashboard sinh từ `infra/grafana/build_dashboard.py`. **13/13 panel có dữ liệu thật**, mục tiêu là 12.
+- Datasource Prometheus và dashboard `day28` nạp tự động (provisioning, không thao tác tay). Dashboard **13 panel**, sinh từ `infra/grafana/build_dashboard.py`.
+- Đo 2026-12-16 sau khi pipeline chạy đủ luồng CRM (2507 sự kiện CDC, Gold version 0) và có lưu lượng chat: **13/13 panel có dữ liệu** (yêu cầu ≥ 12). Nhiều panel tính theo 5 phút gần nhất, nên cần có lượt chat ngay trước khi đo: một lần đo trên máy tích hợp sau nửa giờ không có chat chỉ được 9/13.
 
-![Dashboard Grafana, 16/12/2026](images/grafana-dashboard.png)
+![Dashboard Grafana trên máy tích hợp, 16/12/2026](images/grafana-dashboard.png)
 
 ### Trace (Langfuse 3.226.0)
-- `agent-api` gửi **một trace `agent-chat` cho mỗi lượt chat**, có `sessionId = <user>:<thread>`, span `chat` và một span `tool:<tên>` cho mỗi lần gọi công cụ. Cả 3 lượt `make test` đều kiểm rằng mọi hội thoại có trace.
-- LiteLLM gửi trace riêng cho từng lời gọi mô hình, có độ trễ, token và chi phí. Hai loại trace chưa được nối với nhau bằng `traceparent`.
-- Khóa và token bị che trước khi gửi trace.
+- `agent-api` (Hoàng, module `tracing.py`) tạo một trace `agent-chat` mỗi lượt chat, có `user_id` và `session_id = <user>:<thread>`, kèm span `chat` và `tool:<tên công cụ>`. Kiểm chứng: lượt chat thử có `sessionId = viewer:trace-check-...`; `cp6-observability` đếm **10 trace** có `sessionId` đúng dạng và **9 tên span khác nhau** theo công cụ.
+- LiteLLM vẫn gửi trace `litellm-acompletion` riêng cho từng lần gọi `llm` (độ trễ, chi phí, token). Hai loại trace chưa được nối với nhau bằng `traceparent`.
+- Bộ test chung (`tests/runner`) có thêm hai kiểm tra: mỗi lượt chat đều có trace `agent-chat`, và log `agent-api` không lộ bí mật; cả hai đạt.
 
 ![Trace agent-chat của ca #5 trong Langfuse](images/langfuse-trace.png)
 
+### Kết quả `cp6-observability`
+
+Đạt **0 lỗi trên cả hai máy**, gồm 10/10 target, không báo sai khi nhàn rỗi, `ScrapeDown` của `pipeline` bật rồi tắt đúng, 13/13 panel có dữ liệu, trace có `sessionId` và span công cụ.
+
+| Máy | Thời điểm | Trace có `sessionId` | Tên span khác nhau | Bằng chứng |
+|---|---|---|---|---|
+| Anh Tú | 16/12/2026 15:13 | 11 | 11 | `evidence/cp6-observability-anh-tu.txt` |
+| Tích hợp (Hoàng) | 16/12/2026 15:49 | 9 | 11 | `evidence/cp6-observability.txt` |
+
 ## 8. Chi phí LLM
 
-Chi phí do LiteLLM ghi theo từng virtual key (`/key/info`) và từng lời gọi (bảng `LiteLLM_SpendLogs`). `embed` chạy cục bộ nên chi phí 0.
+Chi phí do LiteLLM ghi theo từng virtual key và từng lời gọi, đo ngày 16/12/2026 trên hai máy. `embed` chạy cục bộ nên chi phí 0.
 
-### Theo máy
+### Mô hình đã dùng
 
-| Máy | Thời điểm đo | `agent-api` | `research-agent` | `pipeline`, `mcp-knowledge` |
+| Giai đoạn | Máy | Mô hình `llm` | Nhà cung cấp | Kết quả |
 |---|---|---|---|---|
-| Anh Tú | 15/12/2026 | 0,045 USD | 0 | 0 |
-| Hoàng (máy tích hợp) | 16/12/2026 15:23 | 1,534 USD | 0,021 USD | 0 |
+| CP1 đến CP4 | Anh Tú | `claude-haiku-4.5` | OpenRouter | Kiểm hạ tầng, 56 yêu cầu |
+| Thử mô hình miễn phí | Anh Tú | `openai/gpt-oss-120b`, `qwen3.8-27b` | Groq | gpt-oss-120b đạt #4, #7, #9, #10 nhưng rớt #2, #3, #5, #8; qwen3.8-27b làm #4 chập chờn |
+| Thử mô hình miễn phí | Anh Tú | `qwen3.8-max:free`, `qwen3.7-max:free` | Cổng bên thứ ba | 8/10 ca; ca an toàn #7 rớt 4/4 lần vì sinh sai tham số công cụ; không chọn |
+| Thử mô hình miễn phí | Hoàng | `nemotron-3-ultra-550b-a55b:free` | OpenRouter | 9/10 ca, sau đó hết 50 lượt gọi mỗi ngày |
+| Kiểm chéo | Anh Tú | `claude-haiku-5-5` | Anthropic API | 10/10 ca, 1 lượt (`evidence/cp7-make-test-20261216-151101.txt`) |
+| **Ba lượt `make test` để nộp** | Hoàng | **`claude-haiku-4-5-20251001`** | Một máy chủ LiteLLM khác | **10/10 × 3** (mục 4) |
 
-Tổng LiteLLM ghi nhận: **khoảng 1,60 USD**. Hai điểm cần lưu ý khi đọc con số này:
+### Chi tiêu
 
-- **Khoảng 0,42 USD không phải tiền thật.** Đó là phần của mô hình miễn phí Nemotron 3 Ultra, nhưng LiteLLM tính theo giá Claude Haiku 4.5 khai báo cố định trong `infra/litellm/config.yaml`.
-- Phần còn lại là ước tính theo bảng giá đó (1 USD mỗi triệu token vào, 5 USD mỗi triệu token ra), chưa đối chiếu với hóa đơn của nhà cung cấp.
+LiteLLM tính mọi mô hình của alias `llm` theo giá Claude Haiku 4.5 khai báo trong `infra/litellm/config.yaml` (1 USD mỗi triệu token vào, 5 USD mỗi triệu token ra). Vì vậy mô hình miễn phí vẫn bị tính tiền trong sổ của LiteLLM.
+
+**Máy Anh Tú**
+
+| Mô hình | Yêu cầu | Token vào | Token ra | Chi LiteLLM ghi (USD) | Chi phí thực |
+|---|---|---|---|---|---|
+| `anthropic/claude-haiku-5-5` | 33 | 126.017 | 10.393 | 0,178 | khoảng 0,18 (tính theo đơn giá Haiku trong cấu hình) |
+| `openrouter/anthropic/claude-haiku-4.5` | 56 | 100.383 | 7.638 | 0,126 | khoảng 0,13 |
+| `groq/openai/gpt-oss-120b` | 176 | 290.350 | 24.005 | 0,289 | 0 (gói miễn phí) |
+| `groq/qwen/qwen3.8-27b` | 77 | 155.035 | 7.299 | 0,177 | 0 (gói miễn phí) |
+| `qwen3.8-max:free`, `qwen3.7-max:free` | 49 | 168.750 | 6.953 | 0,203 | 0 (gói miễn phí) |
+
+**Máy tích hợp (Hoàng), đến 15:23**
+
+| Mô hình | Chi LiteLLM ghi (USD) | Chi phí thực |
+|---|---|---|
+| Claude Haiku 4.5 | khoảng 1,14 | khoảng 1,14 |
+| `nemotron-3-ultra-550b-a55b:free` | 0,418 | 0 (gói miễn phí) |
+
+**Chi phí thực ước tính của cả nhóm: khoảng 1,45 USD** (máy Anh Tú 0,31 USD, máy tích hợp 1,14 USD), chưa gồm vài lượt kiểm sau 15:23. Đây là ước tính theo bảng giá trên, chưa đối chiếu hóa đơn của nhà cung cấp; giá của Haiku 5.5 có thể khác.
 
 ### Mỗi lượt `make test`
 
@@ -290,9 +324,11 @@ Tổng LiteLLM ghi nhận: **khoảng 1,60 USD**. Hai điểm cần lưu ý khi 
 
 Một lượt tốn **khoảng 0,15 USD**, cao hơn mức 0,02–0,06 USD mà đặc tả ước tính. Phần lớn là token vào: mỗi lời gọi gửi lại mô tả 10 công cụ, system prompt và kết quả công cụ trước đó.
 
-### Ngân sách
+### Ngân sách và giới hạn đã gặp
 
-LiteLLM chặn lời gọi khi khóa vượt `max_budget`. Cơ chế này đã kích hoạt thật lúc 14:55: `agent-api` đạt 1,00 USD và mọi `/chat` sau đó bị từ chối. Vì 1 USD chỉ đủ khoảng 6 lượt `make test`, nhóm nâng mặc định của `agent-api` lên 3 USD; các khóa khác giữ 0,5 USD.
+- **Ngân sách LiteLLM đã chặn thật.** Lúc 14:55 trên máy tích hợp, `agent-api` vượt 1,00 USD và mọi `/chat` sau đó bị từ chối; máy Anh Tú cũng gần chạm trần (0,985 USD). Vì 1 USD chỉ đủ khoảng 6 lượt `make test`, nhóm nâng mặc định của `agent-api` lên 3 USD; các khóa khác giữ 0,5 USD.
+- **Giới hạn của gói miễn phí Groq (đo thật 2026-12-16):** `openai/gpt-oss-120b` chỉ cho **100 yêu cầu mỗi ngày**; gói miễn phí không đủ cho `make test` 3 lần nên chuyển sang mô hình trả phí.
+- **Rủi ro vận hành đã gặp:** OpenRouter từ chối yêu cầu (402) khi số dư thấp dù ngân sách LiteLLM còn; gói miễn phí của Groq có giới hạn token mỗi phút; mô hình Qwen qua cổng bên thứ ba sinh sai tham số công cụ ở ca an toàn #7.
 
 ## 9. Lỗi thật đã gặp và cách sửa
 

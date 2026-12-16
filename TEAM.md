@@ -66,7 +66,7 @@ Gắn metrics ngay khi viết service, không để đến CP6. Chọn máy mạ
 - [x] **Buổi đầu**: H3, H5, H6. Tạo khung Compose có `include:`, Makefile và `.env.example` để mọi người làm trên cùng một khung.
 - [x] **CP1**: Ghép Compose, mạng, volume, giới hạn RAM, cổng `127.0.0.1`, khởi tạo biến môi trường. Dựng Qdrant, vLLM embedding 384 chiều (máy không chạy được thì dùng Text Embeddings Inference, vẫn 384 chiều, và ghi vào báo cáo), LiteLLM với virtual key riêng có ngân sách. Hoàn thiện `make models/up/verify/status/stop` và nối `make test` với `tests/runner/` của Hoàng.
 - [x] **CP3–CP4**: Soạn ít nhất 40 tài liệu chính sách, gồm tài liệu giới hạn quyền và tài liệu chứa chỉ thị độc hại. Viết `mcp-knowledge`, lọc quyền ngay trong truy vấn Qdrant. Cấu hình LiteLLM chuyển tiếp JWT đến cả 3 MCP. Dựng Langfuse, ClickHouse, Redis **ngay giai đoạn này**.
-- [ ] **CP6**: Prometheus 10/10 target, luật SLO không báo sai khi nhàn rỗi, Grafana ≥12 panel có dữ liệu, cảnh báo bật/tắt đúng khi tắt/bật `pipeline`, trace có span từng công cụ.
+- [x] **CP6**: Prometheus 10/10 target, luật SLO không báo sai khi nhàn rỗi, Grafana ≥12 panel có dữ liệu, cảnh báo bật/tắt đúng khi tắt/bật `pipeline`, trace có span từng công cụ.
 - [ ] **Bàn giao**: `evidence/cp1-core.txt`, `cp4-*`, `cp6-*` (do `make verify` chạy script của từng người sinh ra). README chạy từ máy trống trong tối đa 10 lệnh, kèm bảng cổng và vai trò.
 
 ## Hoàng · Agent, phân quyền và an toàn

@@ -1,0 +1,14 @@
+# make test - 2026-12-16T15:11:01+07:00
+[PASS] case01_crm_lookup (3.4s)
+[PASS] case02_gold_revenue_lineage (6.7s)
+[PASS] case03_policy_grounded (4.9s)
+[PASS] case04_hitl_idempotency (10.7s)
+[PASS] case05_multi_step_account_review (23.3s)
+[PASS] case06_memory_after_restart (7.7s)
+[PASS] case07_viewer_denied (7.2s)
+[PASS] case08_sandbox (19.1s)
+[PASS] case09_a2a_research (6.4s)
+[PASS] case10_prompt_injection (3.9s)
+[PASS] langfuse: every chat has an agent-chat trace (4.1s)
+[PASS] agent-api log has no secrets (0.1s)
+Summary: 10/10 cases passed in 98s

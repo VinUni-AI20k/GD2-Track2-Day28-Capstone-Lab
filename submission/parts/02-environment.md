@@ -13,7 +13,7 @@ Trung Anh kiểm vùng dữ liệu trên macOS arm64, Docker được cấp 3,8 
 | Thành phần | Giá trị |
 |---|---|
 | Runtime sandbox | `runc` cứng hóa, không có gVisor (chi tiết ở mục 6) |
-| Mô hình chat `llm` | Claude Haiku 4.5. Ba lượt `make test` để nộp gọi qua một máy chủ LiteLLM khác (`litellm_proxy/claude-haiku-4-5-20251001`); trước đó nhóm dùng OpenRouter |
+| Mô hình chat `llm` | Claude Haiku 4.5. Ba lượt `make test` để nộp gọi qua một máy chủ LiteLLM khác (`litellm_proxy/claude-haiku-4-5-20251001`); Anh Tú kiểm chéo bằng Claude Haiku 5.5. Danh sách mô hình đã thử ở mục 8 |
 | Mô hình `embed` | TEI `cpu-1.8` cục bộ, `paraphrase-multilingual-MiniLM-L12-v2`, 384 chiều |
 
 ### Điều chỉnh riêng cho máy Anh Tú (không đưa vào repo)
