@@ -136,6 +136,20 @@ def _container(service: str) -> str:
     return ids[0]
 
 
+def restart_service(service: str, health_url: str, timeout: float = 120.0) -> None:
+    """Restart a container and wait until its health endpoint answers 200."""
+    subprocess.run(["docker", "restart", _container(service)], check=True, capture_output=True)
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            if request(health_url, timeout=3).status_code == 200:
+                return
+        except OSError:
+            pass  # connection refused or reset while the process starts
+        time.sleep(2)
+    raise AssertionError(f"{service} did not answer {health_url} within {timeout:.0f}s")
+
+
 def pg_query(sql: str, params: tuple = ()) -> list[tuple]:
     """Run a read-only query on `capstone`. Dates and numerics come back as strings."""
     result = subprocess.run(

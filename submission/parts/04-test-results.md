@@ -27,6 +27,8 @@ Máy chạy: Windows 11, WSL2 Ubuntu, 20 luồng CPU, 23,8 GiB RAM; Docker Engin
 
 Trong cả hai lượt chạy, mọi hội thoại đều có trace `agent-chat` trong Langfuse theo `sessionId = <user>:<thread>`, và log `agent-api` không chứa khóa. Chạy riêng lẻ không tự lưu file bằng chứng; bằng chứng chính thức sẽ là ba lần `make test` dưới đây.
 
+**Ca #6 và #7 (người viết: Anh Tú), chạy thử 16/12 00:28: chưa đạt, 0/2.** Cả hai dừng ở bước cần `read_crm`, vì `mcp-data` chưa có. Các phần không cần `mcp-data` đã thử riêng và đúng: sau khi restart, hội thoại giữ đủ 22 message và agent nhớ đúng mã khách; viewer hỏi đơn ERP 3 lần đều bị từ chối `read_erp`.
+
 ### Ba lần chạy `make test` (CP7)
 
 | Lần chạy | Thời điểm | Số case đạt | File bằng chứng |
