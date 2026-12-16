@@ -313,8 +313,35 @@ services:
         condition: service_healthy
     networks: [core-net]
 
+  mcp-data:
+    build:
+      context: ..
+      dockerfile: services/mcp-data/Dockerfile
+    profiles: [agents, all]
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      PG_DSN: ${AGENT_APP_PG_DSN:?set AGENT_APP_PG_DSN}
+      PIPELINE_URL: http://pipeline:28116
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN:?set PIPELINE_TOKEN}
+      PORT_MCP_DATA: ${PORT_MCP_DATA:-28112}
+    ports:
+      - "127.0.0.1:${PORT_MCP_DATA:-28112}:8000"
+    user: "65534:65534"
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    networks: [core-net, agents-net]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
 networks:
   core-net: {}
+  agents-net: {}
 
 volumes:
   postgres-data: {}
